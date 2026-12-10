@@ -31,6 +31,8 @@ jobs:
       - name: CI icin gradle.properties temizle
         run: |
           sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+          sed -i '/buildToolsVersion = /d' app/build.gradle.kts
+          grep -n buildTools app/build.gradle.kts || echo "buildToolsVersion kaldirildi"
           cat gradle.properties
 
       - name: APK derle
@@ -67,7 +69,9 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: CI icin gradle.properties temizle
-        run: sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+        run: |
+          sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+          sed -i '/buildToolsVersion = /d' app/build.gradle.kts
 
       - name: Emulatoru calistir ve test et
         uses: reactivecircus/android-emulator-runner@v2
