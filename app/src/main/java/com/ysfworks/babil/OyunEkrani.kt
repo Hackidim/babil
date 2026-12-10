@@ -537,6 +537,9 @@ private object SahneCizimi {
             )
         }
 
+        // Menude kule cizilmez (MenuIcerik kendi zigguratini cizer).
+        if (motor.faz == Faz.HAZIR) return@with
+
         // Kule
         val bas = (motor.kameraSatir - 1.5f).toInt().coerceAtLeast(0)
         for (i in bas until motor.bloklar.size) {

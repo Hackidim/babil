@@ -38,6 +38,15 @@ sleep 8
 echo "=== MENU ekran goruntusu ==="
 adb exec-out screencap -p > cikti/01-menu.png
 
+# Uygulama onplanda mi? Degilse tekrar ac.
+ONPLAN=$(adb shell dumpsys activity activities 2>/dev/null | grep -c "topResumedActivity.*babil" || echo 0)
+if [ "$ONPLAN" = "0" ]; then
+  echo "Uygulama onplanda degil, yeniden aciliyor"
+  adb shell am start -n com.ysfworks.babil/.MainActivity
+  sleep 5
+  adb exec-out screencap -p > cikti/01b-menu.png
+fi
+
 echo "=== Crash kontrolu (acilis) ==="
 adb logcat -d > cikti/logcat-acilis.txt
 if grep -q "FATAL EXCEPTION" cikti/logcat-acilis.txt; then
@@ -56,10 +65,6 @@ BUT_Y=$((YUK * 57 / 100))
 ORTA_X=$((GEN / 2))
 OYUN_Y=$((YUK * 62 / 100))
 echo "Dokunma noktalari: buton=($ORTA_X,$BUT_Y) oyun=($ORTA_X,$OYUN_Y)"
-
-echo "=== Varsa hata diyalogunu kapat ==="
-adb shell input keyevent KEYCODE_BACK 2>/dev/null || true
-sleep 1
 
 echo "=== Dokun: BASLA ==="
 adb shell input tap "$ORTA_X" "$BUT_Y"

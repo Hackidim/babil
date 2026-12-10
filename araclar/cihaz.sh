@@ -2,6 +2,7 @@
 # Babil — cihaz uzerinde derle/kur/test dongusu (kablosuz ADB).
 #
 # Kullanim:
+#   bash araclar/cihaz.sh tara                     # portu bul ve baglan (onerilen)
 #   bash araclar/cihaz.sh esle <ip:port> <kod>    # ilk kez: adb pair
 #   bash araclar/cihaz.sh baglan <ip:port>        # adb connect
 #   bash araclar/cihaz.sh durum                   # bagli cihazlar
@@ -44,6 +45,11 @@ case "$komut" in
     ADRES="${1:?ip:port gerekli}"
     adb connect "$ADRES"
     sleep 1
+    adb devices -l
+    ;;
+
+  tara)
+    python3 "$PROJE/araclar/adb-bul.py" || exit $?
     adb devices -l
     ;;
 
