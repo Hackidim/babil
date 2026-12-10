@@ -6,6 +6,13 @@ set -x
 
 mkdir -p cikti
 
+echo "=== Hata diyaloglarini kapat (emulator kaynakli ANR) ==="
+adb shell settings put global hide_error_dialogs 1 || true
+adb shell settings put secure anr_show_background 0 || true
+# Launcher'i durdur: ANR diyalogu dokunuslari yutmasin
+adb shell am force-stop com.google.android.apps.nexuslauncher 2>/dev/null || true
+adb shell am force-stop com.android.launcher3 2>/dev/null || true
+
 echo "=== Cihaz bilgisi ==="
 adb shell wm size > cikti/cihaz.txt
 adb shell wm density >> cikti/cihaz.txt
@@ -49,6 +56,10 @@ BUT_Y=$((YUK * 57 / 100))
 ORTA_X=$((GEN / 2))
 OYUN_Y=$((YUK * 62 / 100))
 echo "Dokunma noktalari: buton=($ORTA_X,$BUT_Y) oyun=($ORTA_X,$OYUN_Y)"
+
+echo "=== Varsa hata diyalogunu kapat ==="
+adb shell input keyevent KEYCODE_BACK 2>/dev/null || true
+sleep 1
 
 echo "=== Dokun: BASLA ==="
 adb shell input tap "$ORTA_X" "$BUT_Y"

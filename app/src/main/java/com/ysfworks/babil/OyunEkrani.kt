@@ -63,7 +63,8 @@ import kotlin.random.Random
 @Composable
 fun OyunEkrani(kayit: SkorKaydi) {
     val motor = remember { OyunMotoru() }
-    val ses = remember { Ses() }
+    val baglam = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val ses = remember { Ses(baglam) }
 
     val kare = remember { mutableIntStateOf(0) }
     var skor by remember { mutableIntStateOf(0) }
@@ -95,7 +96,11 @@ fun OyunEkrani(kayit: SkorKaydi) {
                 kare.intValue++
 
                 if (motor.skor != skor) skor = motor.skor
-                if (motor.kombo != kombo) kombo = motor.kombo
+                if (motor.kombo != kombo) {
+                    val eskiKombo = kombo
+                    kombo = motor.kombo
+                    if (kombo > eskiKombo && kombo >= 2) ses.kombo(kombo)
+                }
                 val k = motor.bloklar.size - 1
                 if (k != kat) kat = k
                 if (motor.lanetAktif != lanetAktif) lanetAktif = motor.lanetAktif
@@ -230,14 +235,14 @@ private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val taban = h * 0.97f
-            val katYuk = h * 0.052f
+            val taban = h * 1.005f
+            val katYuk = h * 0.042f
 
             // Taban isigi
             drawRect(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Ham.Altin00.copy(alpha = 0.30f),
+                        Ham.Altin00.copy(alpha = 0.22f),
                         Color.Transparent
                     ),
                     center = Offset(w / 2f, taban),
@@ -247,11 +252,11 @@ private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
 
             // 5 kademeli ziggurat
             val kademeler = listOf(
-                0.74f to 0,      // genislik orani, kademe
-                0.62f to 1,
-                0.50f to 2,
-                0.38f to 3,
-                0.26f to 4,
+                0.52f to 0,      // genislik orani, kademe
+                0.44f to 1,
+                0.36f to 2,
+                0.28f to 3,
+                0.20f to 4,
             )
             for ((oran, i) in kademeler) {
                 val gen = w * oran
@@ -259,14 +264,14 @@ private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
                 val alt = taban - i * katYuk
                 val ust = alt - katYuk
                 drawRoundRect(
-                    color = Ham.Altin00.copy(alpha = 0.30f - i * 0.022f),
+                    color = Ham.Altin00.copy(alpha = 0.26f - i * 0.020f),
                     topLeft = Offset(sol, ust),
                     size = Size(gen, katYuk),
                     cornerRadius = CornerRadius(katYuk * 0.18f, katYuk * 0.18f)
                 )
                 // ust isik
                 drawRoundRect(
-                    color = Ham.Altin03.copy(alpha = 0.20f - i * 0.018f),
+                    color = Ham.Altin03.copy(alpha = 0.16f - i * 0.014f),
                     topLeft = Offset(sol, ust),
                     size = Size(gen, katYuk * 0.22f),
                     cornerRadius = CornerRadius(katYuk * 0.10f, katYuk * 0.10f)
@@ -281,10 +286,10 @@ private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
                 .background(
                     Brush.verticalGradient(
                         colorStops = arrayOf(
-                            0.00f to Renk.zemin.copy(alpha = 0.35f),
-                            0.45f to Renk.zemin.copy(alpha = 0.20f),
-                            0.72f to Renk.zemin.copy(alpha = 0.65f),
-                            1.00f to Renk.zemin.copy(alpha = 0.94f)
+                            0.00f to Renk.zemin.copy(alpha = 0.30f),
+                            0.55f to Renk.zemin.copy(alpha = 0.42f),
+                            0.78f to Renk.zemin.copy(alpha = 0.78f),
+                            1.00f to Renk.zemin.copy(alpha = 0.96f)
                         )
                     )
                 )

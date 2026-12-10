@@ -1,34 +1,103 @@
 package com.ysfworks.babil
 
-import android.media.AudioManager
-import android.media.ToneGenerator
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.SoundPool
+import android.os.Handler
+import android.os.Looper
+import kotlin.random.Random
 
 /**
- * Harici ses dosyası kullanmadan, sistemin hazır tonlarıyla basit efektler.
- * Her çağrı korumalı; ses çalmazsa oyun yine sorunsuz çalışır.
+ * Ses efektleri.
+ *
+ * WAV dosyalari araclar/ses-uret.py ile sentezlenir ve res/raw altina yazilir.
+ * SoundPool dusuk gecikmeyle calar; oyun icin MediaPlayer'dan cok daha uygun.
  */
-class Ses {
+class Ses(private val baglam: Context) {
 
-    private var uretici: ToneGenerator? = null
+    private val havuz: SoundPool
+    private val kimlikler = HashMap<Int, Int>()
+    private var hazir = false
+    private var acik = true
+
+    /** Ses seviyesi 0..1 */
+    private var sesSeviyesi = 0.85f
+
+    private val rastgele = Random(System.nanoTime())
 
     init {
-        runCatching {
-            uretici = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        val nitelikler = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_GAME)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build()
+
+        havuz = SoundPool.Builder()
+            .setMaxStreams(8)
+            .setAudioAttributes(nitelikler)
+            .build()
+
+        havuz.setOnLoadCompleteListener { _, _, durum ->
+            if (durum == 0) hazir = true
+        }
+
+        listOf(
+            R.raw.sfx_vurus,
+            R.raw.sfx_mukemmel,
+            R.raw.sfx_altin,
+            R.raw.sfx_cokus,
+            R.raw.sfx_basla,
+            R.raw.sfx_buton,
+            R.raw.sfx_kombo,
+        ).forEach { kaynak ->
+            runCatching { havuz.load(baglam, kaynak, 1) }
+                .onSuccess { kimlikler[kaynak] = it }
         }
     }
 
-    private fun cal(tur: Int, sureMs: Int) {
-        runCatching { uretici?.startTone(tur, sureMs) }
+    private fun cal(kaynak: Int, ses: Float = sesSeviyesi, perde: Float = 1f) {
+        if (!acik) return
+        val kimlik = kimlikler[kaynak] ?: return
+        runCatching {
+            val akis = havuz.play(kimlik, ses, ses, 1, 0, perde.coerceIn(0.5f, 2f))
+            if (akis == 0 && !hazir) {
+                // Henuz yuklenmediyse kisa bir gecikmeyle tekrar dene.
+                Handler(Looper.getMainLooper()).postDelayed({
+                    runCatching {
+                        havuz.play(kimlik, ses, ses, 1, 0, perde.coerceIn(0.5f, 2f))
+                    }
+                }, 45)
+            }
+        }
     }
 
-    fun vurus() = cal(ToneGenerator.TONE_PROP_BEEP, 55)
-    fun mukemmel() = cal(ToneGenerator.TONE_PROP_ACK, 60)
-    fun altin() = cal(ToneGenerator.TONE_PROP_BEEP2, 90)
-    fun cokus() = cal(ToneGenerator.TONE_PROP_NACK, 260)
-    fun basla() = cal(ToneGenerator.TONE_PROP_PROMPT, 80)
+    /** Blogun oturma sesi. Perde hafifce rastgele: tekrar hissini kirar. */
+    fun vurus() = cal(R.raw.sfx_vurus, sesSeviyesi * 0.95f, 0.94f + rastgele.nextFloat() * 0.14f)
+
+    fun mukemmel() = cal(R.raw.sfx_mukemmel, sesSeviyesi, 0.97f + rastgele.nextFloat() * 0.08f)
+
+    fun altin() = cal(R.raw.sfx_altin, sesSeviyesi)
+
+    fun cokus() = cal(R.raw.sfx_cokus, sesSeviyesi)
+
+    fun basla() = cal(R.raw.sfx_basla, sesSeviyesi * 0.9f)
+
+    fun buton() = cal(R.raw.sfx_buton, sesSeviyesi * 0.7f)
+
+    /** Kombo arttikca perde yukselir. */
+    fun kombo(seviye: Int) {
+        val perde = (1f + (seviye.coerceAtMost(8)) * 0.055f)
+        cal(R.raw.sfx_kombo, sesSeviyesi * 0.75f, perde)
+    }
+
+    /** Tehlike uyarisi: lanet cubugu dolarken. */
+    fun uyari() = cal(R.raw.sfx_vurus, sesSeviyesi * 0.5f, 0.55f)
+
+    fun sessizeAl(sessiz: Boolean) {
+        acik = !sessiz
+        if (sessiz) runCatching { havuz.autoPause() } else runCatching { havuz.autoResume() }
+    }
 
     fun birak() {
-        runCatching { uretici?.release() }
-        uretici = null
+        runCatching { havuz.release() }
     }
 }
