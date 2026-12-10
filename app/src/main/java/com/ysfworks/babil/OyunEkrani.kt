@@ -226,16 +226,65 @@ fun OyunEkrani(kayit: SkorKaydi) {
 @Composable
 private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
-        // Kule vitrini yazilarin arkasinda kalsin diye karartma.
+        // Arka plan: soluk altin ziggurat silueti.
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val taban = h * 0.97f
+            val katYuk = h * 0.052f
+
+            // Taban isigi
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Ham.Altin00.copy(alpha = 0.30f),
+                        Color.Transparent
+                    ),
+                    center = Offset(w / 2f, taban),
+                    radius = w * 0.85f
+                )
+            )
+
+            // 5 kademeli ziggurat
+            val kademeler = listOf(
+                0.74f to 0,      // genislik orani, kademe
+                0.62f to 1,
+                0.50f to 2,
+                0.38f to 3,
+                0.26f to 4,
+            )
+            for ((oran, i) in kademeler) {
+                val gen = w * oran
+                val sol = (w - gen) / 2f
+                val alt = taban - i * katYuk
+                val ust = alt - katYuk
+                drawRoundRect(
+                    color = Ham.Altin00.copy(alpha = 0.30f - i * 0.022f),
+                    topLeft = Offset(sol, ust),
+                    size = Size(gen, katYuk),
+                    cornerRadius = CornerRadius(katYuk * 0.18f, katYuk * 0.18f)
+                )
+                // ust isik
+                drawRoundRect(
+                    color = Ham.Altin03.copy(alpha = 0.20f - i * 0.018f),
+                    topLeft = Offset(sol, ust),
+                    size = Size(gen, katYuk * 0.22f),
+                    cornerRadius = CornerRadius(katYuk * 0.10f, katYuk * 0.10f)
+                )
+            }
+        }
+
+        // Ziggurati yumusat ve yazilardan uzaklastir.
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(
-                            Renk.zemin.copy(alpha = 0.72f),
-                            Renk.zemin.copy(alpha = 0.55f),
-                            Renk.zemin.copy(alpha = 0.92f)
+                        colorStops = arrayOf(
+                            0.00f to Renk.zemin.copy(alpha = 0.35f),
+                            0.45f to Renk.zemin.copy(alpha = 0.20f),
+                            0.72f to Renk.zemin.copy(alpha = 0.65f),
+                            1.00f to Renk.zemin.copy(alpha = 0.94f)
                         )
                     )
                 )
