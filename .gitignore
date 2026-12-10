@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+app/build/
+.kotlin/
+local.properties
+
+# Android
+*.apk
+*.aab
+*.keystore
+*.jks
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Studio araclari (cihaza ozel)
+araclar/is/
+magaza/cihaz/
+magaza/gelen/
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+
+# Loglar
+*.log

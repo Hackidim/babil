@@ -1,0 +1,153 @@
+name: Android
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+  JAVA_VERSION: "21"
+  API_LEVEL: "34"
+
+jobs:
+  build:
+    name: Derle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Gradle onbellegi
+        uses: gradle/actions/setup-gradle@v4
+
+      # Cihaza ozel aapt2 yolunu kaldir; CI kendi aapt2'sini kullanir.
+      - name: CI icin gradle.properties temizle
+        run: |
+          sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+          cat gradle.properties
+
+      - name: APK derle
+        run: sh ./gradlew :app:assembleDebug --stacktrace
+
+      - name: APK yukle
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  emulator:
+    name: Emulatorde calistir
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Gradle onbellegi
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: KVM ac
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: CI icin gradle.properties temizle
+        run: sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+
+      - name: Emulatoru calistir ve test et
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ env.API_LEVEL }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          # Ekran goruntusu 1080x2400 (Pixel 6)
+          emulator-options: >-
+            -no-window -no-audio -no-boot-anim -no-snapshot
+            -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: |
+            set -x
+            mkdir -p cikti
+
+            echo "=== Cihaz bilgisi ==="
+            adb shell wm size
+            adb shell getprop ro.build.version.sdk
+
+            echo "=== APK derle ==="
+            sh ./gradlew :app:assembleDebug --stacktrace
+            APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+            echo "APK=$APK"
+
+            echo "=== Kur ==="
+            adb install -r "$APK"
+
+            echo "=== Ac ==="
+            adb shell am force-stop com.ysfworks.babil
+            adb logcat -c
+            adb shell am start -n com.ysfworks.babil/.MainActivity
+            sleep 6
+
+            echo "=== MENU ekran goruntusu ==="
+            adb exec-out screencap -p > cikti/01-menu.png
+
+            echo "=== Crash kontrolu (acilis) ==="
+            adb logcat -d -s AndroidRuntime:E System.err:W > cikti/logcat-acilis.txt || true
+            grep -q "FATAL EXCEPTION" cikti/logcat-acilis.txt \
+              && echo "CRASH VAR" && cat cikti/logcat-acilis.txt
+
+            echo "=== Dokun: BASLA ==="
+            # Pixel 6 1080x2400. Buton ~ ekranin %57'si.
+            adb shell input tap 540 1370
+            sleep 3
+            adb exec-out screencap -p > cikti/02-oyun.png
+
+            echo "=== 10 blok birak ==="
+            for i in $(seq 1 10); do
+              adb shell input tap 540 1500
+              sleep 0.45
+            done
+            adb exec-out screencap -p > cikti/03-oyun-10blok.png
+
+            echo "=== 20 blok daha ==="
+            for i in $(seq 1 20); do
+              adb shell input tap 540 1500
+              sleep 0.35
+            done
+            adb exec-out screencap -p > cikti/04-oyun-uzun.png
+
+            echo "=== Tum logcat ==="
+            adb logcat -d > cikti/logcat-tam.txt || true
+
+            echo "=== Hata ayikla: ANR/Crash ==="
+            grep -E "FATAL EXCEPTION|ANR in|E/AndroidRuntime" cikti/logcat-tam.txt \
+              && echo "!!! HATA BULUNDU !!!" || echo "Hata yok"
+
+            echo "=== Ekran boyutu ==="
+            adb shell wm size > cikti/cihaz.txt
+            adb shell wm density >> cikti/cihaz.txt
+
+            ls -la cikti/
+
+      - name: Ekran goruntulerini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekran-goruntuleri
+          path: cikti/
+          if-no-files-found: warn
