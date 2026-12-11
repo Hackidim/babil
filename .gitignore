@@ -26,3 +26,6 @@ magaza/gelen/
 
 # Loglar
 *.log
+
+# Superpowers calisma alani
+.superpowers/
