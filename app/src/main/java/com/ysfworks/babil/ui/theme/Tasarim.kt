@@ -52,8 +52,14 @@ object Ham {
 // Renk — semantic katman
 // ---------------------------------------------------------------------------
 object Renk {
-    val zemin = Ham.Gece00
-    val zeminUst = Ham.Gece01
+    /**
+     * Menu zemini Bant 0 (sicak col / gun batimi).
+     *
+     * Oyun ici arka plan BantPaleti'nden gelir; bu deger sadece menu,
+     * ayarlar ve istatistik gibi oyun disi ekranlar icindir.
+     */
+    val zemin = Color(0xFF4A2208)
+    val zeminUst = Color(0xFF6B3410)
     val yuzey = Ham.Gece02
     val yuzeyUst = Ham.Gece03
 

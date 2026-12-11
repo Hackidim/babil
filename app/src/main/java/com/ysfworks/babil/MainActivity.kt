@@ -76,7 +76,9 @@ fun BabilUygulama(kayit: SkorKaydi) {
             when (hedef) {
                 is Ekran.Acilis -> AcilisEkrani(onBitti = { ekran = Ekran.Menu })
 
-                is Ekran.Menu -> MenuEkrani(
+                is Ekran.Menu -> {
+                    androidx.compose.runtime.LaunchedEffect(Unit) { ses.muzikBaslat() }
+                    MenuEkrani(
                     kayit = kayit,
                     onBasla = {
                         motor.basla()
@@ -85,7 +87,8 @@ fun BabilUygulama(kayit: SkorKaydi) {
                     },
                     onAyarlar = { ekran = Ekran.Ayarlar(Ekran.Menu) },
                     onIstatistik = { ekran = Ekran.Istatistik(Ekran.Menu) },
-                )
+                    )
+                }
 
                 is Ekran.Oyun -> OyunEkrani(
                     motor = motor,
@@ -93,6 +96,7 @@ fun BabilUygulama(kayit: SkorKaydi) {
                     kayit = kayit,
                     onDuraklat = {
                         motor.duraklat()
+                        ses.muzikDurdur()
                         ekran = Ekran.Duraklatma
                     },
                     onBitis = { oyunuBitir() },
@@ -103,6 +107,7 @@ fun BabilUygulama(kayit: SkorKaydi) {
                     kat = motor.bloklar.size - 1,
                     onDevam = {
                         motor.devamEt()
+                        ses.muzikBaslat()
                         ekran = Ekran.Oyun
                     },
                     onYeniden = {

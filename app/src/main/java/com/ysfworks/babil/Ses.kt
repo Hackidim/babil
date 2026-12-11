@@ -2,6 +2,7 @@ package com.ysfworks.babil
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.SoundPool
 import android.os.Handler
 import android.os.Looper
@@ -93,12 +94,49 @@ class Ses(private val baglam: Context) {
     /** Tehlike uyarisi: lanet cubugu dolarken. */
     fun uyari() = cal(R.raw.sfx_uyari, sesSeviyesi * 0.6f)
 
+    // --- Muzik ---
+    private var muzik: MediaPlayer? = null
+    private var muzikAcik = true
+
+    /** Dongu muzigini baslatir (ilk cagrida yukler). */
+    fun muzikBaslat() {
+        if (!acik || !muzikAcik) return
+        if (muzik == null) {
+            runCatching {
+                muzik = MediaPlayer.create(baglam, R.raw.muzik_dongu)?.apply {
+                    isLooping = true
+                    setVolume(0.35f, 0.35f)
+                }
+            }
+        }
+        runCatching { muzik?.start() }
+    }
+
+    fun muzikDurdur() {
+        runCatching { muzik?.pause() }
+    }
+
+    fun muzikBirak() {
+        runCatching {
+            muzik?.stop()
+            muzik?.release()
+        }
+        muzik = null
+    }
+
     fun sessizeAl(sessiz: Boolean) {
         acik = !sessiz
-        if (sessiz) runCatching { havuz.autoPause() } else runCatching { havuz.autoResume() }
+        if (sessiz) {
+            runCatching { havuz.autoPause() }
+            runCatching { muzik?.pause() }
+        } else {
+            runCatching { havuz.autoResume() }
+            muzikBaslat()
+        }
     }
 
     fun birak() {
+        muzikBirak()
         runCatching { havuz.release() }
     }
 }
