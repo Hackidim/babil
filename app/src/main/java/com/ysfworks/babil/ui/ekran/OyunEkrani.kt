@@ -49,6 +49,7 @@ import com.ysfworks.babil.ui.DikeyBosluk
 import com.ysfworks.babil.ui.CizgiliButon
 import com.ysfworks.babil.ui.IstatistikSatiri
 import com.ysfworks.babil.ui.cizim.BantPaleti
+import com.ysfworks.babil.ui.cizim.bantGorseli
 import com.ysfworks.babil.ui.cizim.blok
 import com.ysfworks.babil.ui.theme.Bosluk
 import com.ysfworks.babil.ui.theme.Ham
@@ -165,9 +166,15 @@ fun OyunEkrani(
                 }
             }
     ) {
+        // Bant gorseli: her kat degisiminde yeniden yuklenir
+        val gorselIndex = BantPaleti.index(
+            (motor.bloklar.size - 1).coerceAtLeast(0)
+        )
+        val bantGorsel = bantGorseli(gorselIndex)
+
         Canvas(Modifier.fillMaxSize()) {
             @Suppress("UNUSED_EXPRESSION") kare.intValue
-            SahneCizimi.ciz(this, motor, yildizlar)
+            SahneCizimi.ciz(this, motor, yildizlar, bantGorsel)
         }
 
         // --- Oyun ici HUD: sadece oynarken ---
@@ -224,7 +231,8 @@ private object SahneCizimi {
     fun ciz(
         k: DrawScope,
         motor: OyunMotoru,
-        yildizlar: List<FloatArray>
+        yildizlar: List<FloatArray>,
+        bantGorsel: androidx.compose.ui.graphics.ImageBitmap? = null,
     ) = with(k) {
         val w = size.width
         val h = size.height
@@ -233,19 +241,59 @@ private object SahneCizimi {
         val olcekX = w / OyunMotoru.SANAL_GENISLIK
         val zaman = (System.nanoTime() % 1_000_000_000L) / 1_000_000_000f
 
-        // Gokyuzu: yukseklik bandina gore renk (yukseldikce koyulasir)
+        // Gokyuzu: AI uretilen gorsel varsa onu ciz (cover fit),
+        // yoksa prosedurel gradyana dus.
         val simdikiKat = (motor.bloklar.size - 1).coerceAtLeast(0)
+        val bantIndex = BantPaleti.index(simdikiKat)
         val bant = BantPaleti.gecisli(simdikiKat)
-        drawRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    bant.gokyuzu,
-                    bant.ufuk,
-                    bant.zemin,
-                    bant.zemin,
+
+        if (bantGorsel != null) {
+            // Cover: orani bozmadan doldur, fazlasini ortadan kirp
+            val gw = bantGorsel.width.toFloat()
+            val gh = bantGorsel.height.toFloat()
+            val olcek = maxOf(w / gw, h / gh)
+            val dw = gw * olcek
+            val dh = gh * olcek
+            drawImage(
+                image = bantGorsel,
+                srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
+                srcSize = androidx.compose.ui.unit.IntSize(
+                    bantGorsel.width,
+                    bantGorsel.height
+                ),
+                dstOffset = androidx.compose.ui.unit.IntOffset(
+                    ((w - dw) / 2f).toInt(),
+                    ((h - dh) / 2f).toInt()
+                ),
+                dstSize = androidx.compose.ui.unit.IntSize(
+                    dw.toInt(),
+                    dh.toInt()
+                ),
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
+            )
+            // Gorselin uzerine hafif dikey karartma: yazi/blok okunurlugu
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Transparent,
+                        bant.zemin.copy(alpha = 0.25f),
+                        bant.zemin.copy(alpha = 0.55f),
+                    )
                 )
             )
-        )
+        } else {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        bant.gokyuzu,
+                        bant.ufuk,
+                        bant.zemin,
+                        bant.zemin,
+                    )
+                )
+            )
+        }
 
         // Ufuk isigi: kule ayagi
         drawRect(
