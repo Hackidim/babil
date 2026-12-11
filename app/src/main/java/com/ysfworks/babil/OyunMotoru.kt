@@ -68,6 +68,17 @@ class OyunMotoru {
     var bitisSebebi: BitisSebebi = BitisSebebi.YOK
         private set
 
+    /**
+     * Duraklatma oyunun sonucunu degistirmez; bu yuzden Faz'a eklenmez.
+     * Sadece zamanin akmadigi ayri bir UI durumudur.
+     */
+    var duraklatildi: Boolean = false
+        private set
+
+    /** Cokus sahnelemesinin basladigi an (ms). 0 = cokus yok. */
+    var cokusBaslangicZamani: Long = 0L
+        private set
+
     var aktifX: Float = 0f
         private set
     var aktifGenislik: Float = BASLANGIC_GENISLIK
@@ -104,6 +115,8 @@ class OyunMotoru {
         lanetAktif = false
         sonOlcu = 0
         bitisSebebi = BitisSebebi.YOK
+        duraklatildi = false
+        cokusBaslangicZamani = 0L
         kameraSatir = 0f
         gecenSure = 0f
 
@@ -131,11 +144,22 @@ class OyunMotoru {
 
     /** Ekrana dokunulduğunda. */
     fun dokun() {
+        if (duraklatildi) return
         when (faz) {
             Faz.HAZIR -> basla()
             Faz.OYNANIYOR -> birak()
             Faz.BITTI -> Unit
         }
+    }
+
+    /** Oyunu duraklatir. Sadece oynanirken anlamlidir. */
+    fun duraklat() {
+        if (faz == Faz.OYNANIYOR) duraklatildi = true
+    }
+
+    /** Duraklatmayi kaldirir. */
+    fun devamEt() {
+        duraklatildi = false
     }
 
     /** Gezinen bloğu bırakır ve sonucu işler. */
@@ -245,6 +269,7 @@ class OyunMotoru {
 
     /** Her karede çağrılır. dt saniye cinsinden. */
     fun guncelle(dt: Float) {
+        if (duraklatildi) return
         val adim = dt.coerceIn(0f, 0.05f)
 
         val gezen = efektler.iterator()
@@ -282,6 +307,7 @@ class OyunMotoru {
                 lanet = 1f
                 geziniyor = false
                 bitisSebebi = BitisSebebi.COKUS
+                cokusBaslangicZamani = System.currentTimeMillis()
                 faz = Faz.BITTI
             }
         }
