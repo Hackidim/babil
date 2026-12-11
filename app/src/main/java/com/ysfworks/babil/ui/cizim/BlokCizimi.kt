@@ -5,28 +5,36 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 
 /**
  * Kuledeki tek bir blogun cizimi.
  *
- * Sanal piksel izgarasina oturtulmus kil tugu dokusu:
- *   1. govde (dikey gradyan)
- *   2. ust isik seridi
- *   3. alt golge seridi
- *   4. yatay derz cizgileri (tugla hissi)
- *   5. piksel kenarlar
- *   6. kose asinmasi (kat tohumlu, deterministik)
- *   7. catlak (lanet)
+ * Katmanlar:
+ *   1. Altin parilti (yalniz altin blokta)
+ *   2. Hafif 3D ust yuz — iniş yuzeyi
+ *   3. Govde: AI doku varsa doku, yoksa gradyan
+ *   4. Ust isik seridi
+ *   5. Alt golge seridi
+ *   6. Yatay derz cizgileri (yalniz dokusuz bloklarda)
+ *   7. Kose asinmasi (yalniz dokusuz bloklarda)
+ *   8. Ince kenar
+ *   9. Catlak (lanet)
  *
- * Piksel dil varliklarda yasar, tipografide degil; bu yuzden bloklar
- * keskin kenarli ama yuvarlatilmis kose kullanir (tam 90 derece retro degil).
+ * Piksel dil varliklarda yasar, tipografide degil.
  */
+
 /** Bir "piksel" kac oyun birimi. */
 const val PIKSEL = 4f
+
+/** Doku yuksekligi taban alinarak blok olcegi. */
+private const val DOKU_YUKSEKLIK = 256f
 
 fun DrawScope.blok(
     sol: Float,
@@ -38,19 +46,19 @@ fun DrawScope.blok(
     catlak: Float = 0f,
     altin: Boolean = false,
     zaman: Float = 0f,
-    ) {
+    doku: ImageBitmap? = null,
+) {
     if (gen <= 0.5f || yuk <= 0.5f) return
     if (!gen.isFinite() || !yuk.isFinite()) return
 
-    // Izgaraya otur: piksel boyutu blok genisliginden bagimsiz sabit kalir.
     val x0 = Izgara.otur(sol, PIKSEL)
     val w = Izgara.oturGenislik(gen, PIKSEL)
     val h = Izgara.oturGenislik(yuk, PIKSEL)
     val pikselAdet = Izgara.pikselSayisi(w, PIKSEL)
 
     val kose = CornerRadius(
-        minOf((h * 0.18f), PIKSEL * 2.5f),
-        minOf((h * 0.18f), PIKSEL * 2.5f),
+        minOf(h * 0.18f, PIKSEL * 2.5f),
+        minOf(h * 0.18f, PIKSEL * 2.5f),
     )
 
     // --- 1) Altin parilti
@@ -65,77 +73,146 @@ fun DrawScope.blok(
         )
     }
 
-    // --- 2) Govde: dikey gradyan (ust acik, alt koyu)
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(
-                acik(renk, 0.14f),
-                renk,
-                koyu(renk, 0.22f),
+    // --- 2) Hafif 3D: ust yuz (inis yuzeyi)
+    val yuzler = Derinklik.yuzler(x0, ust, w, h)
+    if (yuzler != null) {
+        val u = yuzler.ust
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(acik(renk, 0.34f), acik(renk, 0.16f)),
+                startY = u.ust,
+                endY = u.alt,
             ),
-            startY = ust,
-            endY = ust + h,
-        ),
-        topLeft = Offset(x0, ust),
-        size = Size(w, h),
-        cornerRadius = kose,
-    )
+            topLeft = Offset(u.sol, u.ust),
+            size = Size(u.genislik, u.yukseklik),
+        )
+        // Ust yuzun on kenarinda parlak cizgi
+        drawRect(
+            color = Color.White.copy(alpha = 0.26f),
+            topLeft = Offset(u.sol, u.alt - PIKSEL * 0.5f),
+            size = Size(u.genislik, PIKSEL * 0.5f),
+        )
+        // Sol/sag kenarda koyu hacim cizgisi
+        drawRect(
+            color = koyu(renk, 0.34f),
+            topLeft = Offset(u.sol, u.ust),
+            size = Size(PIKSEL * 0.5f, u.yukseklik + PIKSEL),
+        )
+        drawRect(
+            color = koyu(renk, 0.34f),
+            topLeft = Offset(u.sag - PIKSEL * 0.5f, u.ust),
+            size = Size(PIKSEL * 0.5f, u.yukseklik + PIKSEL),
+        )
+    }
 
-    // --- 3) Ust isik seridi (1 piksel)
+    // --- 3) Govde: doku varsa doku, yoksa gradyan
+    if (doku != null) {
+        // Dokuyu tek kare olarak ger: doku 768x256, blok (w x h).
+        // Motifin ortasi gorunsun diye yatayda ortalanmis kirpma yapilir.
+        val dokuOran = doku.width.toFloat() / doku.height.toFloat()
+        val blokOran = w / h
+        var srcW = doku.width
+        var srcH = doku.height
+        if (dokuOran > blokOran) {
+            // Doku daha genis: yanlardan kirp
+            srcW = (doku.height * blokOran).toInt().coerceAtLeast(1)
+        } else {
+            srcH = (doku.width / blokOran).toInt().coerceAtLeast(1)
+        }
+        val srcX = ((doku.width - srcW) / 2).coerceAtLeast(0)
+        val srcY = ((doku.height - srcH) / 2).coerceAtLeast(0)
+
+        drawImage(
+            image = doku,
+            srcOffset = IntOffset(srcX, srcY),
+            srcSize = IntSize(srcW, srcH),
+            dstOffset = IntOffset(x0.toInt(), ust.toInt()),
+            dstSize = IntSize(w.toInt(), h.toInt()),
+            filterQuality = FilterQuality.Low,
+        )
+        // Bant rengini hafifce bindir: dunya ile butunluk
+        drawRect(
+            color = renk.copy(alpha = 0.14f),
+            topLeft = Offset(x0, ust),
+            size = Size(w, h),
+        )
+    } else {
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(acik(renk, 0.14f), renk, koyu(renk, 0.22f)),
+                startY = ust,
+                endY = ust + h,
+            ),
+            topLeft = Offset(x0, ust),
+            size = Size(w, h),
+            cornerRadius = kose,
+        )
+    }
+
+    // --- 4) Ust isik seridi
     drawRect(
-        color = Color.White.copy(alpha = if (altin) 0.34f else 0.16f),
+        color = Color.White.copy(alpha = if (altin) 0.30f else 0.12f),
         topLeft = Offset(x0 + PIKSEL, ust),
         size = Size((w - PIKSEL * 2f).coerceAtLeast(1f), PIKSEL),
     )
 
-    // --- 4) Alt golge seridi (1 piksel)
+    // --- 5) Alt golge seridi: 3D oturma hissi
+    val golge = Derinklik.golgeSeridi(Derinklik.onYuz(x0, ust, w, h))
     drawRect(
-        color = koyu(renk, 0.42f),
-        topLeft = Offset(x0, ust + h - PIKSEL),
-        size = Size(w, PIKSEL),
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                koyu(renk, 0.30f).copy(alpha = 0.45f),
+                koyu(renk, 0.55f).copy(alpha = 0.80f),
+            ),
+            startY = golge.ust,
+            endY = golge.alt,
+        ),
+        topLeft = Offset(golge.sol, golge.ust),
+        size = Size(golge.genislik, golge.yukseklik),
     )
 
-    // --- 5) Yatay derz cizgileri (tugla hissi)
-    // Blok kac piksel yuksekse ona gore 1-3 derz.
-    val derzSayisi = when {
-        pikselAdet <= 0 -> 0
-        h / PIKSEL < 4f -> 0
-        h / PIKSEL < 7f -> 1
-        else -> 2
-    }
-    for (d in 1..derzSayisi) {
-        val oran = d.toFloat() / (derzSayisi + 1).toFloat()
-        val y = Izgara.otur(ust + h * oran, PIKSEL)
-        drawRect(
-            color = koyu(renk, 0.30f).copy(alpha = 0.55f),
-            topLeft = Offset(x0, y),
-            size = Size(w, PIKSEL * 0.5f),
-        )
-    }
-
-    // --- 6) Kose asinmasi: kat tohumlu, deterministik
-    if (w > PIKSEL * 3f) {
-        val asinma = asinmaNoktalari(kat, Izgara.pikselSayisi(w, PIKSEL))
-        val asinmaRenk = koyu(renk, 0.34f)
-        for ((gx, gy) in asinma) {
+    // --- 6-7) Derz ve asinma yalniz dokusuz bloklarda
+    // (AI dokusunda zaten tugla derzleri var; ustune cizmek kirlilik olur)
+    if (doku == null) {
+        val derzSayisi = when {
+            pikselAdet <= 0 -> 0
+            h / PIKSEL < 4f -> 0
+            h / PIKSEL < 7f -> 1
+            else -> 2
+        }
+        for (d in 1..derzSayisi) {
+            val oran = d.toFloat() / (derzSayisi + 1).toFloat()
+            val y = Izgara.otur(ust + h * oran, PIKSEL)
             drawRect(
-                color = asinmaRenk,
-                topLeft = Offset(x0 + gx * PIKSEL, ust + gy * PIKSEL),
-                size = Size(PIKSEL, PIKSEL),
+                color = koyu(renk, 0.30f).copy(alpha = 0.50f),
+                topLeft = Offset(x0, y),
+                size = Size(w, PIKSEL * 0.5f),
             )
+        }
+
+        if (w > PIKSEL * 3f) {
+            val asinma = asinmaNoktalari(kat, pikselAdet)
+            val asinmaRenk = koyu(renk, 0.34f)
+            for ((gx, gy) in asinma) {
+                drawRect(
+                    color = asinmaRenk,
+                    topLeft = Offset(x0 + gx * PIKSEL, ust + gy * PIKSEL),
+                    size = Size(PIKSEL, PIKSEL),
+                )
+            }
         }
     }
 
-    // --- 7) Ince kenar (govdeyi zeminden ayirir)
+    // --- 8) Ince kenar
     drawRoundRect(
-        color = Color.Black.copy(alpha = 0.22f),
+        color = Color.Black.copy(alpha = 0.20f),
         topLeft = Offset(x0, ust),
         size = Size(w, h),
         cornerRadius = kose,
         style = Stroke(width = maxOf(1f, PIKSEL * 0.25f)),
     )
 
-    // --- 8) Catlak (lanet)
+    // --- 9) Catlak
     if (catlak > 0.02f) {
         cizCatlak(x0, ust, w, h, catlak)
     }
@@ -164,9 +241,9 @@ private fun DrawScope.cizCatlak(x0: Float, ust: Float, w: Float, h: Float, catla
             style = Stroke(width = kalin * 0.8f),
         )
     }
-    }
+}
 
-    /** Kat numarasindan turetilen, her zaman ayni 1-2 asinma noktasi. */
+/** Kat numarasindan turetilen, her zaman ayni 1-2 asinma noktasi. */
 private fun asinmaNoktalari(kat: Int, pikselGenislik: Int): List<Pair<Int, Int>> {
     if (pikselGenislik < 4) return emptyList()
     val tohum = kat * 2654435761u.toInt()
@@ -177,7 +254,7 @@ private fun asinmaNoktalari(kat: Int, pikselGenislik: Int): List<Pair<Int, Int>>
         val gy = r.nextInt(0, 3)
         gx to gy
     }
-    }
+}
 
 private fun acik(c: Color, oran: Float) = Color(
     red = (c.red + oran).coerceAtMost(1f),

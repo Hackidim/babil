@@ -56,7 +56,7 @@ def cover_fit(img, gen, yuk):
 
 
 def arkaplan_isle(yol, rapor):
-    ad = os.path.splitext(os.path.basename(yol))[0]
+    ad = kaynak_adi(yol)
     img = Image.open(yol).convert("RGB")
     ow, oh = img.size
     oran = ow / oh
@@ -85,18 +85,26 @@ def saydam_mi(img):
     return alpha.getextrema()[0] < 250
 
 
+def kaynak_adi(yol):
+    """Android kaynak adi: sadece a-z, 0-9, alt cizgi."""
+    ad = os.path.splitext(os.path.basename(yol))[0].lower()
+    return "".join(c if (c.isalnum() or c == "_") else "_" for c in ad)
+
+
 def blok_isle(yol, rapor):
-    ad = os.path.splitext(os.path.basename(yol))[0]
+    ad = kaynak_adi(yol)
     img = Image.open(yol).convert("RGBA")
     ow, oh = img.size
     saydam = saydam_mi(img)
 
-    # Ortadaki motifi koru: en-boy oranini bozmadan 768 genislige
-    if ow != 768:
-        nh = int(round(oh * 768 / ow))
-        img = img.resize((768, nh), Image.LANCZOS)
+    # Blok dokusu: yukseklik 256 olsun (genislik orana gore).
+    # 3D ust yuz icin ust %12 bosluk birakilir; cizim katmani orayi kapatir.
+    hedef_yuk = 256
+    nw = int(round(ow * hedef_yuk / oh))
+    img = img.resize((nw, hedef_yuk), Image.LANCZOS)
     hedef = os.path.join(NODPI, f"blok_{ad}.webp")
-    img.save(hedef, "WEBP", quality=90, method=6)
+    os.makedirs(NODPI, exist_ok=True)
+    img.save(hedef, "WEBP", quality=88, method=6)
     boyut = os.path.getsize(hedef) / 1024
     uyari = "" if saydam else "  ⚠ SAYDAM DEGIL"
     rapor.append(f"  blok/{ad}: {ow}x{oh} -> {img.size[0]}x{img.size[1]} ({boyut:.0f} KB){uyari}")
@@ -104,7 +112,7 @@ def blok_isle(yol, rapor):
 
 
 def ikon_isle(yol, rapor):
-    ad = os.path.splitext(os.path.basename(yol))[0]
+    ad = kaynak_adi(yol)
     img = Image.open(yol).convert("RGBA")
     ow, oh = img.size
     saydam = saydam_mi(img)
@@ -142,7 +150,7 @@ def serceve_isle(yol, rapor):
 
 
 def sus_isle(yol, rapor):
-    ad = os.path.splitext(os.path.basename(yol))[0]
+    ad = kaynak_adi(yol)
     img = Image.open(yol).convert("RGBA")
     ow, oh = img.size
     saydam = saydam_mi(img)
@@ -156,7 +164,7 @@ def sus_isle(yol, rapor):
 
 
 def kare_isle(yol, rapor):
-    ad = os.path.splitext(os.path.basename(yol))[0]
+    ad = kaynak_adi(yol)
     img = Image.open(yol).convert("RGB")
     ow, oh = img.size
     kucuk = img.resize((512, 512), Image.LANCZOS)

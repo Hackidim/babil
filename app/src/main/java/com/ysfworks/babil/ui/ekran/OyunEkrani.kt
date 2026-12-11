@@ -51,7 +51,9 @@ import com.ysfworks.babil.ui.IstatistikSatiri
 import com.ysfworks.babil.ui.cizim.BantPaleti
 import com.ysfworks.babil.ui.cizim.Gokyuzu
 import com.ysfworks.babil.ui.cizim.Ortam
+import com.ysfworks.babil.ui.cizim.BlokGorselleri
 import com.ysfworks.babil.ui.cizim.bantGorseli
+import com.ysfworks.babil.ui.cizim.blokDokulari
 import com.ysfworks.babil.ui.cizim.blok
 import com.ysfworks.babil.ui.theme.Bosluk
 import com.ysfworks.babil.ui.theme.Ham
@@ -173,10 +175,11 @@ fun OyunEkrani(
             (motor.bloklar.size - 1).coerceAtLeast(0)
         )
         val bantGorsel = bantGorseli(gorselIndex)
+        val dokular = blokDokulari()
 
         Canvas(Modifier.fillMaxSize()) {
             @Suppress("UNUSED_EXPRESSION") kare.intValue
-            SahneCizimi.ciz(this, motor, yildizlar, bantGorsel)
+            SahneCizimi.ciz(this, motor, yildizlar, bantGorsel, dokular)
         }
 
         // --- Oyun ici HUD: sadece oynarken ---
@@ -235,6 +238,7 @@ private object SahneCizimi {
         motor: OyunMotoru,
         yildizlar: List<FloatArray>,
         bantGorsel: androidx.compose.ui.graphics.ImageBitmap? = null,
+        dokular: Map<BlokGorselleri.Yuzey, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
     ) = with(k) {
         val w = size.width
         val h = size.height
@@ -396,6 +400,8 @@ private object SahneCizimi {
             }
 
             val bant = BantPaleti.index(b.kat)
+            val yuzey = if (b.altin) BlokGorselleri.Yuzey.ALTIN
+                        else BlokGorselleri.yuzey(bant, b.kat)
             blok(
                 sol = b.x * olcekX,
                 ust = ust,
@@ -406,6 +412,7 @@ private object SahneCizimi {
                 catlak = catlak,
                 altin = b.altin,
                 zaman = zaman,
+                doku = dokular[yuzey],
             )
         }
 
@@ -442,6 +449,8 @@ private object SahneCizimi {
             }
 
             val bant2 = BantPaleti.index(ustKat)
+            val yuzey2 = if (motor.aktifAltin) BlokGorselleri.Yuzey.ALTIN
+                         else BlokGorselleri.yuzey(bant2, ustKat)
             blok(
                 sol = sol,
                 ust = ust,
@@ -453,6 +462,7 @@ private object SahneCizimi {
                 catlak = 0f,
                 altin = motor.aktifAltin,
                 zaman = zaman,
+                doku = dokular[yuzey2],
             )
         }
 
