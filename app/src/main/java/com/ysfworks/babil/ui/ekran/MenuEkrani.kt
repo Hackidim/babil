@@ -28,6 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ysfworks.babil.SkorKaydi
+import com.ysfworks.babil.ui.CerceveButon
+import com.ysfworks.babil.ui.Cerceveler
+import com.ysfworks.babil.ui.DokuzSliceCerceve
 import com.ysfworks.babil.ui.PikselBaslik
 import com.ysfworks.babil.ui.PikselButon
 import com.ysfworks.babil.ui.PikselPanel
@@ -136,17 +139,28 @@ fun MenuEkrani(
 
             Spacer(Modifier.weight(1.3f))
 
-            PikselButon(
+            CerceveButon(
                 metin = "BAŞLA",
                 onClick = onBasla,
-                modifier = Modifier.fillMaxWidth(0.70f),
+                modifier = Modifier.fillMaxWidth(0.72f),
+                stil = Cerceveler.Stil.BIRINCIL,
+                yukseklik = 72.dp,
+                yaziBoyu = 22.sp,
             )
 
             Spacer(Modifier.height(Bosluk.xxl))
 
             // Istatistik paneli
-            PikselPanel(modifier = Modifier.fillMaxWidth(0.88f)) {
-                Column(Modifier.padding(horizontal = Bosluk.l, vertical = Bosluk.xs)) {
+            Box(modifier = Modifier.fillMaxWidth(0.88f)) {
+                val panel = Cerceveler.PANEL
+                DokuzSliceCerceve(
+                    kaynak = panel.Kaynak,
+                    kenar = panel.Kenar,
+                    kaynakGen = panel.Gen,
+                    kaynakYuk = panel.Yuk,
+                    modifier = Modifier.matchParentSize(),
+                ) {}
+                Column(Modifier.padding(horizontal = Bosluk.xxl, vertical = Bosluk.m)) {
                     StatSatiri("En iyi skor", if (kayit.rekor > 0) kayit.rekor.toString() else "—")
                     Derz()
                     StatSatiri("En yüksek kule", if (kayit.enIyiKat > 0) "${kayit.enIyiKat} kat" else "—")
@@ -160,21 +174,23 @@ fun MenuEkrani(
                 modifier = Modifier.fillMaxWidth(0.88f),
                 horizontalArrangement = Arrangement.spacedBy(Bosluk.m),
             ) {
-                PikselButon(
+                CerceveButon(
                     metin = "AYARLAR",
                     onClick = onAyarlar,
                     modifier = Modifier.weight(1f),
-                    birincil = false,
-                    yukseklik = 46.dp,
-                    yaziBoyu = Yazı.mikro,
+                    stil = Cerceveler.Stil.MENU,
+                    yukseklik = 54.dp,
+                    yaziBoyu = 12.sp,
+                    yaziRenk = Color(0xFF3A2408),
                 )
-                PikselButon(
+                CerceveButon(
                     metin = "İSTATİSTİK",
                     onClick = onIstatistik,
                     modifier = Modifier.weight(1f),
-                    birincil = false,
-                    yukseklik = 46.dp,
-                    yaziBoyu = Yazı.mikro,
+                    stil = Cerceveler.Stil.MENU,
+                    yukseklik = 54.dp,
+                    yaziBoyu = 12.sp,
+                    yaziRenk = Color(0xFF3A2408),
                 )
             }
 
