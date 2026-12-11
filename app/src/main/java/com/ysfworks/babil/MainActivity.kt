@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import com.ysfworks.babil.ui.theme.BabilTipografi
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -38,5 +39,9 @@ private val BabilRenkleri = darkColorScheme(
 
 @Composable
 fun BabilTema(icerik: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = BabilRenkleri, content = icerik)
+    MaterialTheme(
+        colorScheme = BabilRenkleri,
+        typography = BabilTipografi,
+        content = icerik
+    )
 }

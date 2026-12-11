@@ -308,7 +308,8 @@ private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
             // Baslik
             Text(
                 text = "BABİL",
-                fontSize = 60.sp,
+                fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Baslik,
+                fontSize = 58.sp,
                 fontWeight = FontWeight.Black,
                 color = Renk.vurgu,
                 letterSpacing = Yazı.genisAralik,
@@ -323,6 +324,7 @@ private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
             DikeyBosluk(Bosluk.s)
             Text(
                 text = "Kule çökmeden ne kadar yükseğe?",
+                fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Govde,
                 fontSize = Yazı.altBaslik,
                 fontWeight = FontWeight.Normal,
                 color = Renk.metinIkincil
@@ -368,6 +370,7 @@ private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
 
             Text(
                 text = "Dokun ve bloğu bırak.\nTam üstüne oturtursan genişlik korunur.",
+                fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Govde,
                 fontSize = Yazı.ipucu,
                 color = Renk.metinSoluk,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,

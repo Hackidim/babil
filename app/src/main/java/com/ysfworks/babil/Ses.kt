@@ -48,6 +48,7 @@ class Ses(private val baglam: Context) {
             R.raw.sfx_basla,
             R.raw.sfx_buton,
             R.raw.sfx_kombo,
+            R.raw.sfx_uyari,
         ).forEach { kaynak ->
             runCatching { havuz.load(baglam, kaynak, 1) }
                 .onSuccess { kimlikler[kaynak] = it }
@@ -90,7 +91,7 @@ class Ses(private val baglam: Context) {
     }
 
     /** Tehlike uyarisi: lanet cubugu dolarken. */
-    fun uyari() = cal(R.raw.sfx_vurus, sesSeviyesi * 0.5f, 0.55f)
+    fun uyari() = cal(R.raw.sfx_uyari, sesSeviyesi * 0.6f)
 
     fun sessizeAl(sessiz: Boolean) {
         acik = !sessiz

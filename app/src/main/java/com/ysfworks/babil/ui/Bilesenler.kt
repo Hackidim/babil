@@ -109,8 +109,9 @@ fun AltinButon(
     ) {
         Text(
             text = metin,
+            fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Govde,
             fontSize = yaziBoyu,
-            fontWeight = FontWeight.Black,
+            fontWeight = FontWeight.Bold,
             color = Renk.vurguUzeri,
             letterSpacing = Yazı.ortaAralik
         )
@@ -286,6 +287,7 @@ fun BuyukSkor(
     Text(
         text = skor.toString(),
         modifier = modifier,
+        fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Baslik,
         fontSize = boyut,
         fontWeight = FontWeight.Black,
         color = renk,
