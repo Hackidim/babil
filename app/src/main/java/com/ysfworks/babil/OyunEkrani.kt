@@ -48,6 +48,8 @@ import com.ysfworks.babil.ui.CamYuzey
 import com.ysfworks.babil.ui.DikeyBosluk
 import com.ysfworks.babil.ui.CizgiliButon
 import com.ysfworks.babil.ui.IstatistikSatiri
+import com.ysfworks.babil.ui.cizim.BantPaleti
+import com.ysfworks.babil.ui.cizim.blok
 import com.ysfworks.babil.ui.theme.Bosluk
 import com.ysfworks.babil.ui.theme.Ham
 import com.ysfworks.babil.ui.theme.Kose
@@ -558,16 +560,17 @@ private object SahneCizimi {
                     .coerceIn(0f, 1f)
             }
 
+            val bant = BantPaleti.index(b.kat)
             blok(
                 sol = b.x * olcekX,
                 ust = ust,
                 gen = b.genislik * olcekX,
                 yuk = bh,
-                renk = if (b.altin) Renk.vurgu else Renk.blok(b.kat),
-                altin = b.altin,
+                renk = if (b.altin) Renk.vurgu else BantPaleti.blokTonu(bant, b.kat),
+                kat = b.kat,
                 catlak = catlak,
+                altin = b.altin,
                 zaman = zaman,
-                parilti = b.altin
             )
         }
 
@@ -603,16 +606,18 @@ private object SahneCizimi {
                 }
             }
 
+            val bant2 = BantPaleti.index(ustKat)
             blok(
                 sol = sol,
                 ust = ust,
                 gen = gen,
                 yuk = bh,
-                renk = if (motor.aktifAltin) Renk.vurgu else Renk.blok(ustKat),
-                altin = motor.aktifAltin,
+                renk = if (motor.aktifAltin) Renk.vurgu
+                       else BantPaleti.blokTonu(bant2, ustKat),
+                kat = ustKat,
                 catlak = 0f,
+                altin = motor.aktifAltin,
                 zaman = zaman,
-                parilti = true
             )
         }
 
@@ -685,118 +690,4 @@ private object SahneCizimi {
         }
     }
 
-    /**
-     * Tek blok. Stitch tasarimindaki katmanlar:
-     * govde -> ust isik -> alt golge -> ince kenar.
-     */
-    private fun DrawScope.blok(
-        sol: Float,
-        ust: Float,
-        gen: Float,
-        yuk: Float,
-        renk: Color,
-        altin: Boolean,
-        catlak: Float,
-        zaman: Float,
-        parilti: Boolean
-    ) {
-        if (gen <= 0.5f || yuk <= 0.5f) return
-
-        val kose = CornerRadius(
-            (yuk * 0.34f).coerceIn(3f, 15f),
-            (yuk * 0.34f).coerceIn(3f, 15f)
-        )
-
-        // disa tasan parilti (altin veya gezinen blok)
-        if (parilti) {
-            val nabiz = 0.5f + 0.5f * kotlin.math.sin(zaman * 3.4f)
-            val pay = 2.5f + nabiz * 3.5f
-            drawRoundRect(
-                color = (if (altin) Ham.Altin03 else renk).copy(
-                    alpha = 0.13f + nabiz * 0.14f
-                ),
-                topLeft = Offset(sol - pay, ust - pay),
-                size = Size(gen + pay * 2f, yuk + pay * 2f),
-                cornerRadius = kose
-            )
-        }
-
-        // govde: dikey gradyan -> hacim hissi
-        drawRoundRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    renk.copy(
-                        red = (renk.red + 0.10f).coerceAtMost(1f),
-                        green = (renk.green + 0.10f).coerceAtMost(1f),
-                        blue = (renk.blue + 0.10f).coerceAtMost(1f)
-                    ),
-                    renk,
-                    renk.copy(
-                        red = renk.red * 0.80f,
-                        green = renk.green * 0.80f,
-                        blue = renk.blue * 0.82f
-                    )
-                ),
-                startY = ust,
-                endY = ust + yuk
-            ),
-            topLeft = Offset(sol, ust),
-            size = Size(gen, yuk),
-            cornerRadius = kose
-        )
-
-        // ust isik seridi (ince)
-        drawRoundRect(
-            color = Color.White.copy(alpha = if (altin) 0.34f else 0.16f),
-            topLeft = Offset(sol + 2.5f, ust + 2.5f),
-            size = Size(
-                (gen - 5f).coerceAtLeast(1f),
-                (yuk * 0.20f).coerceAtLeast(1f)
-            ),
-            cornerRadius = CornerRadius(yuk * 0.10f, yuk * 0.10f)
-        )
-
-        // alt golge (ince, blok icinde)
-        drawRoundRect(
-            color = Color(0xFF160B22).copy(alpha = 0.22f),
-            topLeft = Offset(sol, ust + yuk * 0.78f),
-            size = Size(gen, yuk * 0.22f),
-            cornerRadius = CornerRadius(yuk * 0.08f, yuk * 0.08f)
-        )
-
-        // ince kenar
-        drawRoundRect(
-            color = Color.White.copy(alpha = 0.10f),
-            topLeft = Offset(sol, ust),
-            size = Size(gen, yuk),
-            cornerRadius = kose,
-            style = Stroke(width = 1f)
-        )
-
-        // catlaklar
-        if (catlak > 0.02f) {
-            val kalin = (yuk * 0.06f).coerceAtLeast(1f)
-            drawPath(
-                path = Path().apply {
-                    moveTo(sol + gen * 0.30f, ust + 1f)
-                    lineTo(sol + gen * 0.38f, ust + yuk * 0.42f)
-                    lineTo(sol + gen * 0.26f, ust + yuk * 0.66f)
-                    lineTo(sol + gen * 0.40f, ust + yuk - 1f)
-                },
-                color = Color(0xFF1A0A14).copy(alpha = catlak * 0.72f),
-                style = Stroke(width = kalin)
-            )
-            if (catlak > 0.45f) {
-                drawPath(
-                    path = Path().apply {
-                        moveTo(sol + gen * 0.70f, ust + 1f)
-                        lineTo(sol + gen * 0.62f, ust + yuk * 0.55f)
-                        lineTo(sol + gen * 0.74f, ust + yuk - 1f)
-                    },
-                    color = Color(0xFF1A0A14).copy(alpha = (catlak - 0.45f) * 1.6f),
-                    style = Stroke(width = kalin * 0.8f)
-                )
-            }
-        }
-    }
 }
