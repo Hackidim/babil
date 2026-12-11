@@ -53,11 +53,29 @@ Nokia'nın 2005 oyununun remake'i, 1M+ indirme, 4.7 puan. İnceledik.
 
 ## 3. Hedef olmayanlar
 
+**v1 tek modludur.** Sadece "Lanet" modu var: sonsuz kule + 25. kattan
+sonra çökme baskısı. Menüde mod seçimi yok, tek "BAŞLA" akışı.
+
+> City Bloxx'ten "birden fazla mod → uzun ömür" dersini alıyoruz ama
+> **v2'ye** bırakıyoruz. Sebep: v1'de tek modu mükemmelleştirmek, iki
+> yarım moddan daha değerli. Mod altyapısı (skor tablosu ayrımı, kayıt
+> şeması) v1'de hazırlanmaz — sonradan eklenir.
+
 - Bulmaca modu (v2)
+- İkinci oyun modu: zamansız / sonsuz / gündüz (v2)
 - Online liderlik tablosu
 - Reklam / uygulama içi satın alma
 - Çoklu dil (v1: TR + EN metinler hazır, arayüz TR)
 - Müzik bestecisi / harici ses dosyası
+
+## 3.1 v1 kapsam kilidi
+
+Yapıcıya not: aşağıdakiler v1'de **yoktur**, plana eklenmez.
+- Mod seçimi ekranı
+- Bulmaca / grid mekaniği
+- Liderlik tablosu, hesap, bulut kayıt
+- Reklam SDK'sı
+- Dil seçici (metinler TR, EN çeviri dosyası repoda durur)
 
 ## 4. Anti-hedefler (teknik olarak çalışsa da başarısız sayılır)
 
@@ -171,12 +189,32 @@ Bu bölüm oyunun en riskli parçası. Kurallar:
    Oyuncu hangi katın önce çökeceğini görür.
 2. **Görünür çubuk:** Lanet çubuğu ekran altında, dolarken rengi
    sarı → turuncu → kırmızı.
-3. **Oyuncu kontrolü:** Her doğru vuruş çubuğu **%11 boşaltır**. Yani
-   iyi oynayan oyuncu laneti yavaşlatabilir.
+3. **Oyuncu kontrolü:** Her **başarılı yerleştirme** çubuğu %11 boşaltır
+   (mükemmel vuruş şartı yok — sadece ıskalamamak yeter). Yani iyi oynayan
+   oyuncu laneti yavaşlatabilir.
 4. **Rastgelelik yok:** Çökme sadece zamanlama ile gelir. Zar atılmaz.
 5. **Uyarı eşiği:** Çubuk %70'i geçince ses ve vinyet uyarı verir.
 6. **Adalet tabanı:** Lanet, blok genişliğini etkilemez — sadece süre
    baskısı yaratır. Oyuncunun isabet becerisi cezalandırılmaz.
+
+### 8.1 Çöküş sahnelemesi (yapıcı sorusuna cevap)
+
+Lanet 1.0'a ulaştığında **kat kaybı olmaz**. Kule çökmez, sadece çöker
+gibi *görünür*:
+
+1. Çubuk dolar → `Faz.BITTI` (skor o anda kilitlenir, kayıt yazılır)
+2. 900 ms'lik **sahneleme** oynar: bloklar alttan yukarı tek tek kopar,
+   moloz parçacıkları düşer, kamera hafifçe aşağı kayar
+3. Bitiş kartı açılır
+
+**Neden kat kaybı yok:** Skor, kaç kat dizdiğinle hesaplanıyor. Katlar
+gerçekten silinseydi "kaç kat yaptım" sorusu belirsizleşir, kayıt tutarsız
+olur. Ayrıca oyuncu zaten kaybetmişken ondan kat koparmak cezalandırıcı ve
+gereksiz. Sahneleme sadece **görsel bir veda**dır.
+
+`OyunMotoru`'na eklenecek tek şey: `bitisSebebi = COKUS` anında
+`cokusBaslangicZamani`. Çizim katmanı bu zaman damgasından sahnelemeyi
+türetir. Motor mantığı değişmez.
 
 ---
 
@@ -235,56 +273,121 @@ altta belirir → menüye fade. Dokunma ile atlanabilir.
 
 | Konu | Karar | Gerekçe |
 |---|---|---|
-| Blok çizimi | Pillow ile üretilen PNG sprite + `FilterQuality.None` | Piksel kenar keskin kalır; kod sadeleşir |
-| Arka plan | Canvas gradyan + üretilmiş doku bandı (overlay) | Bant geçişi kodla yumuşak yapılır |
-| Parçacıklar | Canvas `drawRect` (sprite yok) | 2–3 piksel kare için asset gereksiz |
-| Palet geçişi | `lerp` ile bant interpolasyonu, 3 kat süre | Ani sıçrama olmaz |
-| Skor zıplaması | Tabular hizalama (sabit genişlik) | Okunurluk |
+| Blok çizimi | **Canvas + sanal piksel ızgarası** | Sabit sprite genişlikler arası piksel tutarsızlığı yaratır (bkz. 10.1) |
+| Arka plan | Canvas gradyan (bantlar arası `lerp`) + üretilmiş doku overlay | Bant geçişi yumuşak, kodla kontrol edilebilir |
+| Parçacıklar | Canvas `drawRect`, 2–3 piksel kare | Asset gereksiz |
+| Palet geçişi | Bant interpolasyonu, 3 kat süre | Ani sıçrama olmaz |
+| Skor zıplaması | Tabular hizalama | Okunurluk |
 | Müzik | 30 sn döngü, mono 22050 Hz WAV (~1.3 MB) | Encoder yok; boyut kabul edilebilir |
-| Durum | `Faz` enum'una `DURAKLATILDI` eklenir | Mevcut mimari korunur |
+| **Ekran mimarisi** | Tek Activity + `sealed class Ekran` elle yönetilir | Yeni bağımlılık yok; 7 ekran için navigation-compose fazla |
+| **Duraklatma** | `Faz`'a eklenmez — ayrı UI durumu; motora `duraklat()/devamEt()` | `Faz` oyunun *sonucunu* anlatır, duraklatma sonuç değil |
 | Ayar saklama | `SkorKaydi` sınıfı genişletilir | Yeni sınıf açmaya gerek yok |
+
+### 10.1 Blok çizimi: sanal piksel ızgarası
+
+Sorun: blok genişliği her vuruşta float olarak değişiyor (`480f → 412f → …`).
+Sabit 32×20 PNG'yi bu genişliklere ölçeklersek **her blokta piksel boyutu
+farklı** olur; bir blokta "dev piksel" çıkar, diğerinde kaybolur. 9-slice da
+çözmez: tuğla dokusu ortada esnetilir, derzler bozulur.
+
+Çözüm: **blok Canvas'ta çizilir, piksel ızgarası ekran değil oyun birimine
+sabitlenir.**
+
+```
+PIKSEL_BIRIM = 4.dp                 // bir "piksel" kaç dp
+blokSol = floor(sol / PIXEL_W) * PIXEL_W
+blokUst = floor(ust / PIXEL_H) * PIXEL_H
+```
+
+Böylece blok daralsa bile **piksel boyutu hep aynı** kalır; sadece piksel
+sayısı azalır. Bu, gerçek piksel sanatın davranışıdır.
+
+Doku, blok içine şu katmanlarla boyanır (hepsi `drawRect` / `drawLine`):
+1. Taban renk (bant paletinden)
+2. Alt yarıda 1 piksel koyu şerit (gölge)
+3. Üst yarıda 1 piksel açık şerit (ışık)
+4. 2–3 adet yatay derz çizgisi (tuğla hissi), blok yüksekliğine göre
+5. Köşe aşınması: rastgele 1–2 piksel koyu nokta (blok katına göre tohumlu)
+
+Yani **sprite yok**, doku kodla boyanıyor. Bu hem piksel tutarlılığını
+garantiler hem APK'yı küçük tutar. Pillow sadece launcher ikonu, mağaza
+görselleri ve arka plan doku bantları için kullanılır.
+
+### 10.2 Ekran gezinmesi
+
+```kotlin
+sealed interface Ekran {
+    data object Acilis : Ekran
+    data object Menu : Ekran
+    data object Oyun : Ekran
+    data object Duraklatma : Ekran
+    data class Bitis(val skor: Int, val kat: Int, val sebep: BitisSebebi) : Ekran
+    data object Ayarlar : Ekran
+    data class AyarlarDonus(val onceki: Ekran) : Ekran
+    data object Istatistik : Ekran
+}
+```
+
+`Ayarlar` ve `Istatistik` hem menüden hem duraklatmadan açılabilir; geri
+dönüş için `onceki` alanı taşınır. Motor tek örnek (`remember`) olarak
+`Oyun`/`Duraklatma`/`Bitis` boyunca yaşar.
 
 ### Dosya yapısı (hedef)
 
 ```
 com/ysfworks/babil/
-├── MainActivity.kt
-├── OyunMotoru.kt          (mantık — değişmez)
+├── MainActivity.kt        (Ekran yönlendirme, tema)
+├── OyunMotoru.kt          (mantık — sadece duraklat/devamEt + çöküş zamanı eklenir)
 ├── Ses.kt                 (efekt + müzik)
 ├── SkorKaydi.kt           (+ ayarlar, istatistik)
-├── cizim/
-│   ├── Sprite.kt          (PNG yükleme, piksel ölçekleme)
-│   ├── SahneCizimi.kt     (kule + blok + parçacık)
-│   ├── Palet.kt           (bant paleti + lerp)
-│   └── Parcacik.kt        (efekt sistemi)
-└── ekran/
-    ├── AcilisEkrani.kt
-    ├── MenuEkrani.kt
-    ├── OyunEkrani.kt      (HUD)
-    ├── DuraklatmaEkrani.kt
-    ├── BitisEkrani.kt
-    ├── AyarlarEkrani.kt
-    └── IstatistikEkrani.kt
+└── ui/
+    ├── ekran/
+    │   ├── AcilisEkrani.kt
+    │   ├── MenuEkrani.kt
+    │   ├── OyunEkrani.kt      (HUD katmanı)
+    │   ├── DuraklatmaEkrani.kt
+    │   ├── BitisEkrani.kt
+    │   ├── AyarlarEkrani.kt
+    │   └── IstatistikEkrani.kt
+    ├── cizim/
+    │   ├── SahneCizimi.kt     (kule, blok, gezinen blok)
+    │   ├── BlokCizimi.kt      (sanal piksel ızgarası + doku)
+    │   ├── Parcacik.kt        (efekt sistemi)
+    │   └── BantPaleti.kt      (5 bant + lerp)
+    └── Bilesenler.kt          (piksel panel, buton, rozet)
 ```
 
 `OyunEkrani.kt` (802 satır) parçalanır — tek dosyada 7 ekran olmaz.
+Mevcut `ui/theme/` korunur, `BantPaleti` onun üstüne gelir.
+
+**`OyunMotoru` sözleşmesi:** oyun mantığı (kule, genişlik, lanet, skor)
+değişmez. Sadece üç ekleme yapılır: `duraklat()`, `devamEt()`,
+`cokusBaslangicZamani`. Duraklatma `Faz`'ı değiştirmez.
 
 ---
 
 ## 11. Yapım sırası
 
-1. **Varlık üretimi** — Pillow: 9 blok sprite × 5 bant, altın varyant,
-   çatlak katmanları, piksel çerçeve (9-slice), ziggurat silüeti
-2. **Palet + token revizyonu** — `Palet.kt`, `Tasarim.kt` güncelleme
-3. **Ortak bileşenler** — piksel panel, piksel buton, rozet
-4. **Oyun ekranı HUD** — skor, kat, kombo, lanet çubuğu, duraklat butonu
-5. **Ana menü**
-6. **Oyun sonu**
-7. **Duraklatma**
-8. **Ayarlar + istatistik**
-9. **Müzik + ses miksajı**
+1. **Varlık üretimi** — Pillow: arka plan doku bantları (5), piksel çerçeve
+   (9-slice), ziggurat silüeti sprite'ı, **launcher ikonu + mağaza ikonu +
+   feature graphic yeniden üretimi (Bant 0 paletiyle)**
+2. **Palet + token revizyonu** — `BantPaleti.kt`, `Tasarim.kt` güncelleme
+3. **Blok çizimi** — sanal piksel ızgarası + doku katmanları (10.1)
+4. **Ortak bileşenler** — piksel panel, piksel buton, rozet
+5. **Oyun ekranı HUD** — skor, kat, kombo, lanet çubuğu, duraklat butonu
+6. **Ana menü**
+7. **Oyun sonu** + çöküş sahnelemesi
+8. **Duraklatma**
+9. **Ayarlar + istatistik**
+10. **Müzik + ses miksajı**
+11. **Mağaza görselleri** — 5 ekran görüntüsü Bant 0/Bant 2 paletiyle
 
 Her adım sonunda: derle → emülatör/telefon → ekran görüntüsü → düzelt.
+
+> **İkon notu:** mevcut ikon koyu mor-gece paletinde (reddedilen C
+> yaklaşımı). "Tek görsel dünya" hedefi ve mağaza CPI kuralı gereği
+> **Bant 0 (sıcak çöl/gün batımı) paletiyle yeniden üretilecek.** Bu,
+> adım 1'in parçasıdır ve kapsam içindedir.
 
 ---
 
