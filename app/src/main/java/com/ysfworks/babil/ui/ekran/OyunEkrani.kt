@@ -50,6 +50,7 @@ import com.ysfworks.babil.ui.CizgiliButon
 import com.ysfworks.babil.ui.IstatistikSatiri
 import com.ysfworks.babil.ui.cizim.BantPaleti
 import com.ysfworks.babil.ui.cizim.Gokyuzu
+import com.ysfworks.babil.ui.cizim.Ortam
 import com.ysfworks.babil.ui.cizim.bantGorseli
 import com.ysfworks.babil.ui.cizim.blok
 import com.ysfworks.babil.ui.theme.Bosluk
@@ -296,15 +297,16 @@ private object SahneCizimi {
             )
         }
 
-        // Ufuk isigi: kule ayagi
+        // Ufuk isigi: nefes alir (4.2 sn dongu) — sahneye yasam hissi
+        val nefes = Ortam.nefes(zaman)
         drawRect(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    bant.ufuk.copy(alpha = 0.35f),
+                    bant.ufuk.copy(alpha = 0.22f + nefes * 0.20f),
                     Color.Transparent,
                 ),
                 center = Offset(w / 2f, tabanY),
-                radius = w * 0.85f,
+                radius = w * (0.78f + nefes * 0.14f),
             )
         )
 
@@ -371,6 +373,9 @@ private object SahneCizimi {
                 )
             )
         }
+
+        // --- Ortam efektleri: mangal kivilcimi (alt kose), ates bocegi, toz
+        cizOrtam(this, w, h, zaman, simdikiKat)
 
         // Menude kule cizilmez (MenuIcerik kendi zigguratini cizer).
         if (motor.faz == Faz.HAZIR) return@with
@@ -516,6 +521,71 @@ private object SahneCizimi {
                 topLeft = Offset(cx, cy),
                 size = Size(min(dolu, cg), ch),
                 cornerRadius = r
+            )
+        }
+    }
+
+
+    /** Mangal kivilcimi, ates bocegi ve ucus toz. */
+    private fun cizOrtam(
+        k: DrawScope,
+        w: Float,
+        h: Float,
+        zaman: Float,
+        kat: Int,
+    ) = with(k) {
+        // --- Mangal kivilcimlari: iki alt koseden yukselir
+        listOf(0.07f, 0.93f).forEachIndexed { mi, mx ->
+            repeat(4) { i ->
+                val faz = (zaman + i * 0.45f + mi * 0.22f) % Ortam.KIVILCIM_OMUR
+                val alfa = Ortam.kivilcimAlfa(faz)
+                if (alfa > 0.02f) {
+                    val n = Ortam.kivilcim(0.86f, faz, i * 0.37f + mi * 0.5f)
+                    val px = w * mx + (n.x - 0.5f) * w * 0.10f
+                    drawCircle(
+                        color = Color(0xFFFFB347).copy(alpha = alfa * 0.85f),
+                        radius = 2.0f + alfa * 1.6f,
+                        center = Offset(px, h * n.y)
+                    )
+                }
+            }
+        }
+
+        // --- Ates bocekleri: yalnizca gece
+        val bocekAlfa = Ortam.bocekAlfa(kat)
+        if (bocekAlfa > 0f) {
+            repeat(9) { i ->
+                val tohum = i * 0.137f
+                val parlak = Ortam.bocekParlaklik(zaman, tohum)
+                val bx = Ortam.bocekX(zaman, tohum)
+                val by = 0.30f + kotlin.math.sin(zaman * 0.31f + tohum * 6.28f) * 0.16f
+                val a = parlak * bocekAlfa * 0.85f
+                if (a > 0.05f) {
+                    drawCircle(
+                        color = Color(0xFFFFE88A).copy(alpha = a * 0.25f),
+                        radius = 6f,
+                        center = Offset(w * bx, h * by)
+                    )
+                    drawCircle(
+                        color = Color(0xFFFFE88A).copy(alpha = a),
+                        radius = 2.2f,
+                        center = Offset(w * bx, h * by)
+                    )
+                }
+            }
+        }
+
+        // --- Ucus toz
+        repeat(Ortam.tozYogunlugu(kat)) { i ->
+            val tohum = i * 0.0917f
+            val tx = (tohum + kotlin.math.sin(zaman * 0.11f + tohum * 6.28f) * 0.06f)
+                .mod(1f)
+            val ty = ((tohum * 1.7f + zaman * 0.012f) % 1f)
+            val a = 0.10f + (kotlin.math.sin(zaman * 0.7f + tohum * 12f) * 0.5f + 0.5f) * 0.22f
+            drawCircle(
+                color = Color(0xFFFFF0C0).copy(alpha = a),
+                radius = 1.1f + tohum * 0.9f,
+                center = Offset(w * tx, h * ty)
             )
         }
     }
