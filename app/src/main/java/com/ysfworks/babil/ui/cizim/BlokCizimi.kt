@@ -156,19 +156,19 @@ fun DrawScope.blok(
         size = Size((w - PIKSEL * 2f).coerceAtLeast(1f), PIKSEL),
     )
 
-    // --- 5) Alt golge seridi: 3D oturma hissi
-    val golge = Derinklik.golgeSeridi(Derinklik.onYuz(x0, ust, w, h))
+    // --- 5) Alt golge seridi: ince, yumusak (blokta "bosluk" hissi vermesin)
+    val golgeYuk = (h * 0.07f).coerceIn(2f, 14f)
     drawRect(
         brush = Brush.verticalGradient(
             colors = listOf(
-                koyu(renk, 0.30f).copy(alpha = 0.45f),
-                koyu(renk, 0.55f).copy(alpha = 0.80f),
+                Color.Transparent,
+                Color.Black.copy(alpha = 0.22f),
             ),
-            startY = golge.ust,
-            endY = golge.alt,
+            startY = ust + h - golgeYuk,
+            endY = ust + h,
         ),
-        topLeft = Offset(golge.sol, golge.ust),
-        size = Size(golge.genislik, golge.yukseklik),
+        topLeft = Offset(x0, ust + h - golgeYuk),
+        size = Size(w, golgeYuk),
     )
 
     // --- 6-7) Derz ve asinma yalniz dokusuz bloklarda

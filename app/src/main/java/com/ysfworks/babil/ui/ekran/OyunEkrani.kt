@@ -277,14 +277,14 @@ private object SahneCizimi {
                 ),
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
             )
-            // Gorselin uzerine hafif dikey karartma: yazi/blok okunurlugu
+            // Okunurluk: ust kisim hafif, alt kisim (kule bolgesi) belirgin karartilir
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.Transparent,
-                        bant.zemin.copy(alpha = 0.25f),
-                        bant.zemin.copy(alpha = 0.55f),
+                    colorStops = arrayOf(
+                        0.00f to Color.Black.copy(alpha = 0.16f),
+                        0.35f to Color.Black.copy(alpha = 0.22f),
+                        0.62f to Color.Black.copy(alpha = 0.40f),
+                        1.00f to Color.Black.copy(alpha = 0.58f),
                     )
                 )
             )
