@@ -35,18 +35,18 @@ FONT_R = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
 # ---------------------------------------------------------------------------
 # Renkler (OyunEkrani.kt ile ayni)
 # ---------------------------------------------------------------------------
-GOKYUZU = ["#100A1E", "#20113A", "#3B1B4E", "#5E2850"]
+GOKYUZU = ["#E8A857", "#C2703A", "#A85426", "#4A2208"]
 
+# Bant 0 blok tonlari (kil tugu)
 BLOK_PALET = [
-    "#B7A4FF", "#8FB8FF", "#7ED2E6", "#9BE8B6", "#FFDB8A",
-    "#FFBB7C", "#FF9C8C", "#F894BC", "#D79BFF",
+    "#8B4513", "#A0522D", "#7A3B10", "#B87333", "#9E6028",
 ]
 
 ALTIN_RENK = "#FFC542"
 ALTIN_PARLAK = "#FFF3C4"
 KOYU = "#0A0616"
-MOR = "#8E7CFF"
-MOR_KOYU = "#140C2A"
+MOR = "#E8B04B"
+MOR_KOYU = "#2A1A05"
 
 
 def hex2rgb(h):
@@ -92,19 +92,25 @@ def gokyuzu(Wt, Ht):
     return img
 
 
-def yildizlar(img, olcek):
+def yildizlar(img, olcek, adet=110, col=True):
+    """col=True ise toz zerreleri, degilse yildiz."""
     d = ImageDraw.Draw(img)
-    r = random.Random(110)          # sabit tohum -> her seferinde ayni
+    r = random.Random(110)
     Wt, Ht = img.size
-    for _ in range(110):
+    if col:
+        adet = 40
+    for _ in range(adet):
         x = r.random() * Wt
         y = r.random() * Ht * 0.78
         yaricap = (0.6 + r.random() * 2.2) * olcek
         alfa = 0.12 + r.random() * 0.5
-        renk = tuple(int(255 * alfa * (1 - y / Ht * 0.4)) for _ in range(3))
+        if col:
+            renk = (255, 230, 180) if alfa > 0.4 else (120, 80, 45)
+        else:
+            renk = tuple(int(255 * alfa * (1 - y / Ht * 0.4)) for _ in range(3))
         d.ellipse([x - yaricap, y - yaricap, x + yaricap, y + yaricap], fill=renk)
-        # parlak yildizlara arti isini
-        if alfa > 0.5:
+        # parlak yildizlara arti isini (sadece gece)
+        if alfa > 0.5 and not col:
             uzun = yaricap * 3.2
             d.line([(x - uzun, y), (x + uzun, y)], fill=renk, width=max(1, int(olcek)))
             d.line([(x, y - uzun), (x, y + uzun)], fill=renk, width=max(1, int(olcek)))
@@ -370,17 +376,37 @@ def ekran_menu():
     o = SS
     mx = W * SS / 2
 
-    # vitrin kulesi (arka planda soluk)
-    kule = yigin(9, isabet=0.6)
+    # ziggurat silueti (alt kisimda)
+    zig = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    dz = ImageDraw.Draw(zig)
+    taban = int(img.size[1] * 0.995)
+    kat_y = int(img.size[1] * 0.042)
+    for i, oran in enumerate([0.62, 0.53, 0.44, 0.35, 0.26]):
+        gen = int(img.size[0] * oran)
+        sol = (img.size[0] - gen) // 2
+        alt = taban - i * kat_y
+        ust = alt - kat_y
+        ton = (138, 74, 10, int(105 - i * 12))
+        dz.rounded_rectangle([sol, ust, sol + gen, alt], radius=int(kat_y * 0.2), fill=ton)
+        dz.rectangle([sol, ust, sol + gen, ust + int(kat_y * 0.26)], fill=(240, 192, 112, int(75 - i * 9)))
+        dz.rectangle([sol, ust + int(kat_y * 0.62), sol + gen, ust + int(kat_y * 0.76)], fill=(74, 34, 8, int(55)))
+    img.alpha_composite(zig)
+
+    # vitrin kulesi: belirgin ama yazilari bastirmayacak kadar soluk
+    kule = yigin(7, isabet=0.6)
     vitrin = Image.new("RGBA", img.size, (0, 0, 0, 0))
     s.kule(vitrin, kule, s.kamera(len(kule)))
-    vitrin.putalpha(vitrin.getchannel("A").point(lambda a: int(a * 0.30)))
+    vitrin.putalpha(vitrin.getchannel("A").point(lambda a: int(a * 0.42)))
     img.alpha_composite(vitrin)
 
     # karartma
     perde = Image.new("RGBA", img.size, (0, 0, 0, 0))
     dp = ImageDraw.Draw(perde)
-    dp.rectangle([0, 0, img.size[0], img.size[1]], fill=(10, 6, 22, 120))
+    for yy in range(img.size[1]):
+        t = yy / img.size[1]
+        alfa = int(70 * (1 - abs(t - 0.45) * 1.2))
+        alfa = max(0, min(90, alfa))
+        dp.line([(0, yy), (img.size[0], yy)], fill=(74, 34, 8, alfa))
     img.alpha_composite(perde)
     d = ImageDraw.Draw(img)
 

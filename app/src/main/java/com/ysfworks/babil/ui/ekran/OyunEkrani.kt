@@ -229,28 +229,49 @@ private object SahneCizimi {
         val w = size.width
         val h = size.height
         val bh = h / OyunMotoru.GORUNEN_SATIR
-        val tabanY = h * 0.82f
+        val tabanY = h * 0.90f
         val olcekX = w / OyunMotoru.SANAL_GENISLIK
         val zaman = (System.nanoTime() % 1_000_000_000L) / 1_000_000_000f
 
-        // Gokyuzu
+        // Gokyuzu: yukseklik bandina gore renk (yukseldikce koyulasir)
+        val simdikiKat = (motor.bloklar.size - 1).coerceAtLeast(0)
+        val bant = BantPaleti.gecisli(simdikiKat)
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Ham.Gece00,
-                    Ham.Gece01,
-                    Ham.Gece03,
-                    Color(0xFF3A1A3C)
+                    bant.gokyuzu,
+                    bant.ufuk,
+                    bant.zemin,
+                    bant.zemin,
                 )
             )
         )
 
-        // Yildizlar
+        // Ufuk isigi: kule ayagi
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    bant.ufuk.copy(alpha = 0.35f),
+                    Color.Transparent,
+                ),
+                center = Offset(w / 2f, tabanY),
+                radius = w * 0.85f,
+            )
+        )
+
+        // Yildizlar: yalnizca gece bantlarinda gorunur
+        val yildizAlfa = when (simdikiKat) {
+            in 0..9 -> 0f
+            in 10..19 -> 0.25f
+            in 20..29 -> 0.55f
+            else -> 1f
+        }
         for (y in yildizlar) {
+            if (yildizAlfa <= 0f) break
             val r = 0.7f + y[2] * 2.1f
             val alfa = 0.10f + y[3] * 0.52f
             drawCircle(
-                color = Color.White.copy(alpha = alfa),
+                color = Color.White.copy(alpha = alfa * yildizAlfa),
                 radius = r,
                 center = Offset(y[0] * w, y[1] * h * 0.80f)
             )
