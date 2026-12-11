@@ -49,6 +49,7 @@ import com.ysfworks.babil.ui.DikeyBosluk
 import com.ysfworks.babil.ui.CizgiliButon
 import com.ysfworks.babil.ui.IstatistikSatiri
 import com.ysfworks.babil.ui.cizim.BantPaleti
+import com.ysfworks.babil.ui.cizim.Gokyuzu
 import com.ysfworks.babil.ui.cizim.bantGorseli
 import com.ysfworks.babil.ui.cizim.blok
 import com.ysfworks.babil.ui.theme.Bosluk
@@ -307,22 +308,42 @@ private object SahneCizimi {
             )
         )
 
-        // Yildizlar: yalnizca gece bantlarinda gorunur
-        val yildizAlfa = when (simdikiKat) {
-            in 0..9 -> 0f
-            in 10..19 -> 0.25f
-            in 20..29 -> 0.55f
-            else -> 1f
-        }
-        for (y in yildizlar) {
-            if (yildizAlfa <= 0f) break
-            val r = 0.7f + y[2] * 2.1f
-            val alfa = 0.10f + y[3] * 0.52f
-            drawCircle(
-                color = Color.White.copy(alpha = alfa * yildizAlfa),
-                radius = r,
-                center = Offset(y[0] * w, y[1] * h * 0.80f)
-            )
+        // --- Yildizlar: yalnizca gece bantlarinda, hafifce titresir
+        val yildizAlfa = Gokyuzu.bantAlfa(simdikiKat)
+        if (yildizAlfa > 0f) {
+            for (y in yildizlar) {
+                val r = 0.7f + y[2] * 2.1f
+                // Tohum = yildizin kimligi; her biri farkli fazda titrer
+                val titre = Gokyuzu.titresim(zaman, y[3])
+                val alfa = (0.10f + y[3] * 0.52f) * yildizAlfa * (0.65f + titre * 0.7f)
+                drawCircle(
+                    color = Color.White.copy(alpha = alfa.coerceIn(0f, 1f)),
+                    radius = r,
+                    center = Offset(y[0] * w, y[1] * h * 0.80f)
+                )
+            }
+
+            // --- Kayan yildiz: ara sira ekrani capraz gecer
+            Gokyuzu.kayanYildiz(zaman, 0.7f)?.let { k ->
+                val t = k.ilerleme(zaman)
+                val alfa = (1f - kotlin.math.abs(t - 0.5f) * 2f).coerceIn(0f, 1f)
+                val basX = -w * 0.1f + t * w * 1.2f
+                val basY = h * 0.10f + t * h * 0.22f * k.egim
+                val uzunluk = w * 0.16f
+                // Kuyruk: ince cizgi
+                drawLine(
+                    color = Color.White.copy(alpha = alfa * 0.55f * yildizAlfa),
+                    start = Offset(basX, basY),
+                    end = Offset(basX - uzunluk, basY - uzunluk * k.egim),
+                    strokeWidth = 2.2f
+                )
+                // Bas: parlak nokta
+                drawCircle(
+                    color = Color.White.copy(alpha = alfa * 0.95f * yildizAlfa),
+                    radius = 2.6f,
+                    center = Offset(basX, basY)
+                )
+            }
         }
 
         // Taban isigi (kule ayagi)
