@@ -1,4 +1,4 @@
-package com.ysfworks.babil
+package com.ysfworks.babil.ui.ekran
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -56,6 +56,17 @@ import com.ysfworks.babil.ui.theme.Kose
 import com.ysfworks.babil.ui.theme.Renk
 import com.ysfworks.babil.ui.theme.Yazı
 import kotlin.math.min
+
+import com.ysfworks.babil.BitisSebebi
+import com.ysfworks.babil.Faz
+import com.ysfworks.babil.EfektTuru
+import com.ysfworks.babil.OyunMotoru
+import com.ysfworks.babil.Ses
+import com.ysfworks.babil.SkorKaydi
+import com.ysfworks.babil.ui.PikselBaslik
+import com.ysfworks.babil.ui.PikselCubuk
+import com.ysfworks.babil.ui.PikselSkor
+import com.ysfworks.babil.ui.theme.Anim
 import kotlin.random.Random
 
 // ---------------------------------------------------------------------------
@@ -63,10 +74,13 @@ import kotlin.random.Random
 // ---------------------------------------------------------------------------
 
 @Composable
-fun OyunEkrani(kayit: SkorKaydi) {
-    val motor = remember { OyunMotoru() }
-    val baglam = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    val ses = remember { Ses(baglam) }
+fun OyunEkrani(
+    motor: OyunMotoru,
+    ses: Ses,
+    kayit: SkorKaydi,
+    onDuraklat: () -> Unit,
+    onBitis: () -> Unit,
+) {
 
     val kare = remember { mutableIntStateOf(0) }
     var skor by remember { mutableIntStateOf(0) }
@@ -78,6 +92,7 @@ fun OyunEkrani(kayit: SkorKaydi) {
     var enIyiKat by remember { mutableIntStateOf(kayit.enIyiKat) }
     var yeniRekor by remember { mutableStateOf(false) }
     var bitisSebebi by remember { mutableStateOf(BitisSebebi.YOK) }
+    var bildirildi by remember { mutableStateOf(false) }
 
     val yildizlar = remember {
         val r = Random(11)
@@ -112,9 +127,10 @@ fun OyunEkrani(kayit: SkorKaydi) {
                     if (faz == Faz.BITTI) {
                         bitisSebebi = motor.bitisSebebi
                         ses.cokus()
-                        yeniRekor = kayit.kaydet(motor.skor, motor.bloklar.size - 1)
-                        rekor = kayit.rekor
-                        enIyiKat = kayit.enIyiKat
+                        if (!bildirildi) {
+                            bildirildi = true
+                            onBitis()
+                        }
                     }
                     if (faz == Faz.HAZIR) {
                         yeniRekor = false
@@ -196,282 +212,6 @@ fun OyunEkrani(kayit: SkorKaydi) {
             }
         }
 
-        // --- Menu ---
-        if (faz == Faz.HAZIR) {
-            MenuIcerik(
-                rekor = rekor,
-                enIyiKat = enIyiKat,
-                onBasla = {
-                    motor.basla()
-                    ses.basla()
-                }
-            )
-        }
-
-        // --- Oyun sonu ---
-        if (faz == Faz.BITTI) {
-            BitisIcerik(
-                skor = skor,
-                kat = kat,
-                rekor = rekor,
-                yeniRekor = yeniRekor,
-                sebep = bitisSebebi,
-                onTekrar = {
-                    motor.basla()
-                    ses.basla()
-                },
-                onMenu = { motor.sifirla() }
-            )
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Menu
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun MenuIcerik(rekor: Int, enIyiKat: Int, onBasla: () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        // Arka plan: soluk altin ziggurat silueti.
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val taban = h * 1.005f
-            val katYuk = h * 0.042f
-
-            // Taban isigi
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(
-                        Ham.Altin00.copy(alpha = 0.22f),
-                        Color.Transparent
-                    ),
-                    center = Offset(w / 2f, taban),
-                    radius = w * 0.85f
-                )
-            )
-
-            // 5 kademeli ziggurat
-            val kademeler = listOf(
-                0.52f to 0,      // genislik orani, kademe
-                0.44f to 1,
-                0.36f to 2,
-                0.28f to 3,
-                0.20f to 4,
-            )
-            for ((oran, i) in kademeler) {
-                val gen = w * oran
-                val sol = (w - gen) / 2f
-                val alt = taban - i * katYuk
-                val ust = alt - katYuk
-                drawRoundRect(
-                    color = Ham.Altin00.copy(alpha = 0.26f - i * 0.020f),
-                    topLeft = Offset(sol, ust),
-                    size = Size(gen, katYuk),
-                    cornerRadius = CornerRadius(katYuk * 0.18f, katYuk * 0.18f)
-                )
-                // ust isik
-                drawRoundRect(
-                    color = Ham.Altin03.copy(alpha = 0.16f - i * 0.014f),
-                    topLeft = Offset(sol, ust),
-                    size = Size(gen, katYuk * 0.22f),
-                    cornerRadius = CornerRadius(katYuk * 0.10f, katYuk * 0.10f)
-                )
-            }
-        }
-
-        // Ziggurati yumusat ve yazilardan uzaklastir.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.00f to Renk.zemin.copy(alpha = 0.30f),
-                            0.55f to Renk.zemin.copy(alpha = 0.42f),
-                            0.78f to Renk.zemin.copy(alpha = 0.78f),
-                            1.00f to Renk.zemin.copy(alpha = 0.96f)
-                        )
-                    )
-                )
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = Bosluk.xl),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(Modifier.weight(0.9f))
-
-            // Baslik
-            Text(
-                text = "BABİL",
-                fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Baslik,
-                fontSize = 58.sp,
-                fontWeight = FontWeight.Black,
-                color = Renk.vurgu,
-                letterSpacing = Yazı.genisAralik,
-                style = androidx.compose.ui.text.TextStyle(
-                    shadow = androidx.compose.ui.graphics.Shadow(
-                        color = Ham.Altin00.copy(alpha = 0.85f),
-                        offset = Offset(0f, 0f),
-                        blurRadius = 34f
-                    )
-                )
-            )
-            DikeyBosluk(Bosluk.s)
-            Text(
-                text = "Kule çökmeden ne kadar yükseğe?",
-                fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Govde,
-                fontSize = Yazı.altBaslik,
-                fontWeight = FontWeight.Normal,
-                color = Renk.metinIkincil
-            )
-
-            Spacer(Modifier.weight(1.45f))
-
-            // Ana eylem
-            AltinButon(
-                metin = "BAŞLA",
-                onClick = onBasla,
-                modifier = Modifier.fillMaxWidth(0.68f)
-            )
-
-            DikeyBosluk(Bosluk.xxl)
-
-            // Istatistik karti
-            CamYuzey(modifier = Modifier.fillMaxWidth(0.86f)) {
-                Column(
-                    modifier = Modifier.padding(horizontal = Bosluk.l, vertical = Bosluk.s),
-                    verticalArrangement = Arrangement.spacedBy(Bosluk.xs)
-                ) {
-                    IstatistikSatiri(
-                        etiket = "En iyi skor",
-                        deger = if (rekor > 0) rekor.toString() else "—",
-                        modifier = Modifier.padding(vertical = Bosluk.m)
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(Renk.cizgi)
-                    )
-                    IstatistikSatiri(
-                        etiket = "En yüksek kule",
-                        deger = if (enIyiKat > 0) "$enIyiKat kat" else "—",
-                        modifier = Modifier.padding(vertical = Bosluk.m)
-                    )
-                }
-            }
-
-            Spacer(Modifier.weight(0.75f))
-
-            Text(
-                text = "Dokun ve bloğu bırak.\nTam üstüne oturtursan genişlik korunur.",
-                fontFamily = com.ysfworks.babil.ui.theme.Fontlar.Govde,
-                fontSize = Yazı.ipucu,
-                color = Renk.metinSoluk,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                lineHeight = 19.sp
-            )
-
-            Spacer(Modifier.weight(0.35f))
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Oyun sonu
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun BitisIcerik(
-    skor: Int,
-    kat: Int,
-    rekor: Int,
-    yeniRekor: Boolean,
-    sebep: BitisSebebi,
-    onTekrar: () -> Unit,
-    onMenu: () -> Unit
-) {
-    val baslik = when (sebep) {
-        BitisSebebi.COKUS -> "Kule çöktü"
-        BitisSebebi.KUCUK -> "Blok bitti"
-        BitisSebebi.ISKA -> "Boşluğa düştü"
-        BitisSebebi.YOK -> "Oyun bitti"
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xE00B0616)),
-        contentAlignment = Alignment.Center
-    ) {
-        CamYuzey(
-            modifier = Modifier.fillMaxWidth(0.86f),
-            yaricap = Kose.xl,
-            dolgu = Renk.yuzey.copy(alpha = 0.97f)
-        ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = Bosluk.xl,
-                    vertical = Bosluk.xl
-                ),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = baslik,
-                    fontSize = Yazı.kartBaslik,
-                    fontWeight = FontWeight.Black,
-                    color = Renk.tehlikeMetin
-                )
-
-                DikeyBosluk(Bosluk.l)
-
-                BuyukSkor(skor, boyut = Yazı.kartSkor)
-                DikeyBosluk(Bosluk.xxs)
-                Text(
-                    text = "$kat kat",
-                    fontSize = Yazı.kartAlt,
-                    color = Renk.metinIkincil
-                )
-
-                DikeyBosluk(Bosluk.l)
-
-                if (yeniRekor) {
-                    AltinRozet("YENİ REKOR!")
-                } else {
-                    Text(
-                        text = "Rekor: $rekor",
-                        fontSize = Yazı.etiket,
-                        fontWeight = FontWeight.SemiBold,
-                        color = Renk.metinSoluk
-                    )
-                }
-
-                DikeyBosluk(Bosluk.xl)
-
-                AltinButon(
-                    metin = "TEKRAR OYNA",
-                    onClick = onTekrar,
-                    modifier = Modifier.fillMaxWidth(),
-                    yukseklik = 56.dp
-                )
-
-                DikeyBosluk(Bosluk.s)
-
-                CizgiliButon(
-                    metin = "MENÜ",
-                    onClick = onMenu,
-                    modifier = Modifier.fillMaxWidth(),
-                    yukseklik = 50.dp
-                )
-            }
-        }
     }
 }
 
