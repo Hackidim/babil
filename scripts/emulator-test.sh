@@ -39,7 +39,7 @@ echo "=== 02 menu ==="
 adb exec-out screencap -p > cikti/02-menu.png
 
 echo "=== BASLA (ekranin %62'si) ==="
-adb shell input tap "$OX" $((YUK * 57 / 100))
+adb shell input tap "$OX" $((YUK * 52 / 100))
 sleep 2
 adb exec-out screencap -p > cikti/03-oyun.png
 

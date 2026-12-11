@@ -187,7 +187,6 @@ fun MenuEkrani(
                     stil = Cerceveler.Stil.MENU,
                     yukseklik = 54.dp,
                     yaziBoyu = 12.sp,
-                    yaziRenk = Color(0xFF3A2408),
                 )
                 CerceveButon(
                     metin = "İSTATİSTİK",
@@ -196,7 +195,6 @@ fun MenuEkrani(
                     stil = Cerceveler.Stil.MENU,
                     yukseklik = 54.dp,
                     yaziBoyu = 12.sp,
-                    yaziRenk = Color(0xFF3A2408),
                 )
             }
 

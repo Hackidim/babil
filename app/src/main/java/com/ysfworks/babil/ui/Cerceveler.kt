@@ -161,7 +161,7 @@ fun CerceveButon(
     stil: Cerceveler.Stil = Cerceveler.Stil.BIRINCIL,
     yukseklik: Dp = 64.dp,
     yaziBoyu: TextUnit = 18.sp,
-    yaziRenk: Color = Color(0xFF2A1A05),
+    yaziRenk: Color = Color(0xFFFFF0C0),
 ) {
     val etkilesim = remember { MutableInteractionSource() }
     val basili by etkilesim.collectIsPressedAsState()
@@ -198,6 +198,13 @@ fun CerceveButon(
             fontWeight = FontWeight.Bold,
             color = yaziRenk,
             letterSpacing = 2.sp,
+            style = androidx.compose.ui.text.TextStyle(
+                shadow = androidx.compose.ui.graphics.Shadow(
+                    color = Color.Black.copy(alpha = 0.85f),
+                    offset = androidx.compose.ui.geometry.Offset(0f, 2f),
+                    blurRadius = 6f,
+                )
+            ),
         )
     }
 }
