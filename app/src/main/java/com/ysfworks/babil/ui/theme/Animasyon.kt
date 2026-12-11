@@ -47,3 +47,30 @@ object Anim {
     /** Kombo rozetinin nabiz araligi. */
     const val NABIZ_MS = 900
 }
+
+/**
+ * Delta time hesabi.
+ *
+ * Animasyon dongusunde iki kare arasindaki sureyi saniyeye cevirir.
+ * Uygulama arka plandan dondugunde buyuk bir bosluk gelir; bu deger
+ * kirpilmazsa animasyonlar ileri sicrar (parcaciklar ekrandan kacar).
+ */
+object ZamanAdimi {
+
+    /** Tek karede ilerletilebilecek en buyuk sure (saniye). */
+    const val MAKS = 0.05f
+
+    /**
+     * Iki kare zamani (nanosaniye) arasindaki deltayi saniyeye cevirir.
+     *
+     * @return 0..[MAKS] arasinda sonlu bir deger. Ilk kare, negatif
+     *         fark veya gecersiz girdide 0 doner.
+     */
+    fun hesapla(simdiNanos: Long, oncekiNanos: Long): Float {
+        if (oncekiNanos <= 0L) return 0f
+        if (simdiNanos <= oncekiNanos) return 0f
+        val saniye = (simdiNanos - oncekiNanos) / 1_000_000_000f
+        if (!saniye.isFinite()) return 0f
+        return saniye.coerceAtMost(MAKS)
+    }
+}
