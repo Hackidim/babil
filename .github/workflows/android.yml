@@ -2,7 +2,7 @@ name: Android
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, konsept-yukselis-taslari ]
   pull_request:
   workflow_dispatch:
 
