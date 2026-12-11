@@ -109,21 +109,23 @@ fun DokuzSliceCerceve(
         if (gorsel != null) {
             Canvas(Modifier.fillMaxSize()) {
                 val d = DokuzBolme(kenar, kaynakGen, kaynakYuk)
+                val kenarK = d.etkinKenar(size.width, size.height).toFloat()
                 val bolgeler = d.bolgeler(size.width, size.height)
 
                 bolgeler.forEach { b ->
                     if (b.hedefGenislik <= 0f || b.hedefYukseklik <= 0f) return@forEach
                     if (b.kaynakGenislik <= 0f || b.kaynakYukseklik <= 0f) return@forEach
 
+                    // Konum: onceki boelgelerin hedef boyutlarinin toplami
                     val hx = when (b.sutun) {
                         0 -> 0f
-                        1 -> b.hedefGenislik
-                        else -> size.width - b.hedefGenislik
+                        1 -> kenarK
+                        else -> size.width - kenarK
                     }
                     val hy = when (b.satir) {
                         0 -> 0f
-                        1 -> b.hedefYukseklik
-                        else -> size.height - b.hedefYukseklik
+                        1 -> kenarK
+                        else -> size.height - kenarK
                     }
 
                     drawImage(

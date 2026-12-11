@@ -92,4 +92,27 @@ class DokuzBolmeTest {
         assertEquals(50f, sagAlt.kaynakGenislik, 0.01f)
         assertEquals(50f, sagAlt.kaynakYukseklik, 0.01f)
     }
+
+    @Test
+    fun `orta bolge konumu kenar kadar`() {
+        val d = DokuzBolme(kenar = 50, kaynakGen = 400, kaynakYuk = 300)
+        val k = d.etkinKenar(1000f, 600f)
+        // Orta bolge kenar kadar icerde baslamali (genisligi kadar degil)
+        assertEquals(50f, k.toFloat(), 0.01f)
+    }
+
+    @Test
+    fun `bolge konumlari toplami hedef boyutu verir`() {
+        val d = DokuzBolme(kenar = 40, kaynakGen = 400, kaynakYuk = 300)
+        val hedefGen = 1000f
+        val k = d.etkinKenar(hedefGen, 600f).toFloat()
+        val b = d.bolgeler(hedefGen, 600f)
+        val sol = b.first { it.satir == 1 && it.sutun == 0 }
+        val orta = b.first { it.satir == 1 && it.sutun == 1 }
+        val sag = b.first { it.satir == 1 && it.sutun == 2 }
+        // 0..k + k..k+orta + hedef-k..hedef  => toplam hedef
+        assertEquals(hedefGen, sol.hedefGenislik + orta.hedefGenislik + sag.hedefGenislik, 0.01f)
+        assertEquals(k, sol.hedefGenislik, 0.01f)
+        assertEquals(k, sag.hedefGenislik, 0.01f)
+    }
 }

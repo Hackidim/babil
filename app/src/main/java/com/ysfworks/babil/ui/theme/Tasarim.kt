@@ -60,8 +60,9 @@ object Renk {
      */
     val zemin = Color(0xFF4A2208)
     val zeminUst = Color(0xFF6B3410)
-    val yuzey = Ham.Gece02
-    val yuzeyUst = Ham.Gece03
+    /** Panel yuzeyi: sicak koyu kahve — altin cerceveyle uyumlu. */
+    val yuzey = Color(0xFF2A1608)
+    val yuzeyUst = Color(0xFF3A2010)
 
     val vurgu = Ham.Altin01
     val vurguParlak = Ham.Altin03

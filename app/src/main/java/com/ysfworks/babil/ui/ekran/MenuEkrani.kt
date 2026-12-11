@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -151,7 +152,12 @@ fun MenuEkrani(
             Spacer(Modifier.height(Bosluk.xxl))
 
             // Istatistik paneli
-            Box(modifier = Modifier.fillMaxWidth(0.88f)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.88f)
+                    .clip(androidx.compose.foundation.shape.CutCornerShape(8.dp))
+                    .background(Color(0xE62A1608))
+            ) {
                 val panel = Cerceveler.PANEL
                 DokuzSliceCerceve(
                     kaynak = panel.Kaynak,

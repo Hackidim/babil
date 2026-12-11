@@ -243,7 +243,7 @@ private object SahneCizimi {
         val w = size.width
         val h = size.height
         val bh = h / OyunMotoru.GORUNEN_SATIR
-        val tabanY = h * 0.90f
+        val tabanY = h * 0.96f
         val olcekX = w / OyunMotoru.SANAL_GENISLIK
         val zaman = (System.nanoTime() % 1_000_000_000L) / 1_000_000_000f
 

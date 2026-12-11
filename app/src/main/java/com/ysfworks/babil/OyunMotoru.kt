@@ -45,7 +45,7 @@ class OyunMotoru {
         /** Altın blokla kazanılan ek genişlik. */
         const val ALTIN_BUYUME = 80f
         /** Ekranda kaç blok satırı görünsün. */
-        const val GORUNEN_SATIR = 12f
+        const val GORUNEN_SATIR = 10f
     }
 
     val bloklar = ArrayList<Blok>()
