@@ -3,6 +3,9 @@ set -x
 mkdir -p cikti
 
 adb shell settings put global hide_error_dialogs 1 || true
+# Immersive mod onay diyalogunu ("Viewing full screen - Got it") bastir
+adb shell settings put secure immersive_mode_confirmations confirmed || true
+adb shell settings put global policy_control immersive.full=* || true
 adb shell am force-stop com.google.android.apps.nexuslauncher 2>/dev/null || true
 
 echo "=== Cihaz ==="

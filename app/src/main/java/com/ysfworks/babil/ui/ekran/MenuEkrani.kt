@@ -127,7 +127,7 @@ fun MenuEkrani(
                 .padding(horizontal = Bosluk.l),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(Bosluk.xxl + Bosluk.s))
+            Spacer(Modifier.height(Bosluk.xxl))
 
             // --- UST BAR: profil + ayarlar
             Row(
@@ -156,7 +156,7 @@ fun MenuEkrani(
                 }
             }
 
-            Spacer(Modifier.weight(0.30f))
+            Spacer(Modifier.weight(0.18f))
 
             // --- LOGO (ziggurat + BABIL + alt baslik tek gorsel)
             val logo = gorselYukle(R.drawable.btn_logo)
@@ -164,13 +164,13 @@ fun MenuEkrani(
                 Image(
                     bitmap = logo,
                     contentDescription = "Babil",
-                    modifier = Modifier.fillMaxWidth(0.94f),
+                    modifier = Modifier.fillMaxWidth(0.88f),
                     contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                     filterQuality = FilterQuality.High,
                 )
             }
 
-            Spacer(Modifier.weight(1.55f))
+            Spacer(Modifier.weight(0.85f))
 
             // --- BASLA (buyuk altin)
             ButonGorsel(
@@ -205,8 +205,8 @@ fun MenuEkrani(
 
             // --- 3'lu satir (GOREVLER rozetli)
             Row(
-                modifier = Modifier.fillMaxWidth(0.94f),
-                horizontalArrangement = Arrangement.spacedBy(Bosluk.s),
+                modifier = Modifier.fillMaxWidth(0.92f),
+                horizontalArrangement = Arrangement.spacedBy(Bosluk.xs),
             ) {
                 ButonGorsel(
                     kaynak = R.drawable.btn_magaza,
@@ -247,7 +247,7 @@ fun MenuEkrani(
                 }
             }
 
-            Spacer(Modifier.weight(0.55f))
+            Spacer(Modifier.weight(0.42f))
         }
     }
 }
