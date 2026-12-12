@@ -44,6 +44,9 @@ import com.ysfworks.babil.SkorKaydi
 import com.ysfworks.babil.ui.CerceveButon
 import com.ysfworks.babil.ui.Cerceveler
 import com.ysfworks.babil.ui.PikselSkor
+import com.ysfworks.babil.ui.cizim.ArkaPlanSistemi
+import com.ysfworks.babil.ui.cizim.OrtamParcaclari
+import com.ysfworks.babil.ui.cizim.SahneGirdisi
 import com.ysfworks.babil.ui.cizim.Sahne
 import com.ysfworks.babil.ui.cizim.SahneGeometri
 import com.ysfworks.babil.ui.cizim.bantGorseli
@@ -83,7 +86,19 @@ fun OyunEkrani(
         List(90) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) }
     }
     val dokular = blokDokulari()
-    val bantGorsel = bantGorseli(0)
+
+    // --- Canli arka plan: en fazla 2 bant gorseli bellekte
+    val gecis = ArkaPlanSistemi.bantGecis(kat)
+    val altGorsel = bantGorseli(gecis.alt)
+    // Ayni bant ise ikinci kopya decode etme
+    val ustGorsel = if (gecis.ust == gecis.alt) altGorsel else bantGorseli(gecis.ust)
+
+    // Ayarlar: kullanici anahtari (sistem animasyonlari kapaliysa varsayilan kapali)
+    val animasyonAcik = kayit.animasyonluArkaPlan
+
+    // Kare basina tahsis yok: girdi ve parcaciklar bir kez olusturulur
+    val girdi = remember { SahneGirdisi() }
+    val ortam = remember { OrtamParcaclari() }
 
     DisposableEffect(Unit) {
         onDispose { ses.muzikDurdur() }
@@ -146,18 +161,21 @@ fun OyunEkrani(
     ) {
         Canvas(Modifier.fillMaxSize()) {
             @Suppress("UNUSED_EXPRESSION") kare.intValue
-            Sahne.ciz(
-                this,
-                Sahne.Girdi(
-                    motor = motor,
-                    yildizlar = yildizlar,
-                    arkaplan = bantGorsel,
-                    dokular = dokular,
-                    zaman = zaman.floatValue,
-                    ekranGen = size.width,
-                    ekranYuk = size.height,
-                )
-            )
+            // Girdi alanlari yazilir (tahsis yok), sonra cizilir
+            girdi.motor = motor
+            girdi.yildizlar = yildizlar
+            girdi.altGorsel = altGorsel
+            girdi.ustGorsel = ustGorsel
+            girdi.gecis = gecis
+            girdi.dokular = dokular
+            girdi.zaman = zaman.floatValue
+            girdi.ekranGen = size.width
+            girdi.ekranYuk = size.height
+            girdi.kat = kat
+            girdi.kaymaKat = kat.toFloat()
+            girdi.animasyonAcik = animasyonAcik
+            girdi.ortam = ortam
+            Sahne.ciz(this, girdi)
         }
 
         // --- HUD

@@ -46,6 +46,7 @@ fun AyarlarEkrani(
 ) {
     var sesAcik by remember { mutableStateOf(kayit.sesAcik) }
     var titresimAcik by remember { mutableStateOf(kayit.titresimAcik) }
+    var animasyonAcik by remember { mutableStateOf(kayit.animasyonluArkaPlan) }
     var seviye by remember { mutableFloatStateOf(kayit.sesSeviyesi) }
     var sifirlaOnay by remember { mutableStateOf(false) }
 
@@ -118,6 +119,17 @@ fun AyarlarEkrani(
                     onDegis = {
                         titresimAcik = it
                         kayit.titresimAcik = it
+                    },
+                )
+
+                Spacer(Modifier.height(Bosluk.l))
+
+                AnahtarSatiri(
+                    etiket = "Animasyonlu arka plan",
+                    acik = animasyonAcik,
+                    onDegis = {
+                        animasyonAcik = it
+                        kayit.animasyonluArkaPlan = it
                     },
                 )
             }

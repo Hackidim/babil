@@ -16,8 +16,25 @@ class SkorKaydi(context: Context) {
         fun komboGuncelle(mevcut: Int, yeni: Int): Int = maxOf(mevcut, yeni)
     }
 
+    private val baglam = context.applicationContext
+
     private val tercihler =
-        context.applicationContext.getSharedPreferences("babil_kayit", Context.MODE_PRIVATE)
+        baglam.getSharedPreferences("babil_kayit", Context.MODE_PRIVATE)
+
+    /**
+     * Sistemde animasyonlar kapali mi.
+     *
+     * Settings.Global.ANIMATOR_DURATION_SCALE == 0 ise animasyonlar
+     * kapatilmistir (erisilebilirlik). Bu durumda canli arka planin
+     * VARSAYILANI kapali olur.
+     */
+    private fun sistemAnimasyonKapali(): Boolean = runCatching {
+        android.provider.Settings.Global.getFloat(
+            baglam.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+    }.getOrDefault(false)
 
     private fun yaz(anahtar: String, deger: Any) {
         val editor = tercihler.edit()
@@ -70,6 +87,16 @@ class SkorKaydi(context: Context) {
     var titresimAcik: Boolean
         get() = tercihler.getBoolean("titresim_acik", true)
         set(deger) = yaz("titresim_acik", deger)
+
+    /**
+     * Canli (animasyonlu) arka plan.
+     *
+     * Varsayilan: sistem animasyonlari acikken `true`, kapaliyken `false`.
+     * Kullanici sectikten sonra secimi hatirlanir.
+     */
+    var animasyonluArkaPlan: Boolean
+        get() = tercihler.getBoolean("anim_arkaplan", !sistemAnimasyonKapali())
+        set(deger) = yaz("anim_arkaplan", deger)
 
     /** 0..1 arasi ses seviyesi. */
     var sesSeviyesi: Float
